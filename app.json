@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "pdfscannerApp",
+    "slug": "pdfscannerApp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+
+      "edgeToEdgeEnabled": true,
+      "package": "com.anonymous.pdfscannerApp",
+      "usesCleartextTraffic": true,
+      "permissions": ["INTERNET", "NOTIFICATIONS",  "VIBRATE", "RECEIVE_BOOT_COMPLETED"]
+
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-mail-composer",
+      "expo-font",
+      "react-native-document-scanner-plugin"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c79765fd-d28d-41d8-a76e-e8aa0cfbc3f6"
+      }
+    }
+  }
+}

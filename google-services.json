@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "822806111282",
+    "project_id": "pdfscanner-ef33d",
+    "storage_bucket": "pdfscanner-ef33d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:822806111282:android:465763821b69bd2740082b",
+        "android_client_info": {
+          "package_name": "com.anonymous.pdfscannerApp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSuPaiMXFPdlevBwLenir7U3aP2379uqY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
