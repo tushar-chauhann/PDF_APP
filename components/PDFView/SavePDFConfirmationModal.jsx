@@ -1,4 +1,3 @@
-// components/modals/SavePDFConfirmationModal.jsx
 import React from "react";
 import { View, Text, TouchableOpacity, Modal, ActivityIndicator } from "react-native";
 

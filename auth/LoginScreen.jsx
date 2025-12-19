@@ -16,6 +16,11 @@ import { API_BASE_URL } from "@env";
 import { saveUserData, getUserData } from "../utils/localStorage";
 import messaging from "@react-native-firebase/messaging";
 import CustomAlert from "../components/CustomAlert";
+import { useDispatch } from "react-redux";
+import { fetchProfileSuccess } from "../store/slice/profileSlice";
+import { getProfile } from "../utils/api";
+
+
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
@@ -25,76 +30,68 @@ export default function LoginScreen({ navigation }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
+  const dispatch = useDispatch();
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+
+
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
     setAlertVisible(true);
   };
 
-  // 🟢 Auto-login check
-  useEffect(() => {
-    const checkLogin = async () => {
-      try {
-        const savedUser = await getUserData();
-        if (savedUser?.token) {
-          navigation.replace("Tabs");
-        }
-      } catch (e) {
-        console.log("Error checking saved user:", e);
-      }
-    };
-    checkLogin();
-  }, []);
 
   // 🟢 Handle login
   const handleLogin = async () => {
-    if (!email || !password) {
-      showCustomAlert("Error", "Please enter email and password");
-      return;
-    }
+  if (!email || !password) {
+    showCustomAlert("Error", "Please enter email and password");
+    return;
+  }
 
-    try {
-      setLoading(true);
-      const fcmToken = await messaging().getToken();
-      const res = await axios.post(`${API_BASE_URL}/api/auth/login`, {
-        email,
-        password,
-        fcmToken,
-      });
+  try {
+    setLoading(true);
 
-      const token = res.data?.token;
-      if (!token) throw new Error("No token returned from server");
+    const fcmToken = await messaging().getToken();
 
-      // ✅ Save to local JSON file
-      await saveUserData({ email, token });
+    const res = await axios.post(`${API_BASE_URL}/api/auth/login`, {
+      email,
+      password,
+      fcmToken,
+    });
 
-      showCustomAlert("Success", res.data.message || "Login successful", () =>
-        navigation.replace("Tabs")
-      );
-    } catch (error) {
-      console.error("Login Error:", error);
+    const token = res.data?.token;
+    if (!token) throw new Error("No token returned from server");
 
-      const backendMessage =
-        error?.response?.data?.message || "Something went wrong";
+    await saveUserData({ token });
 
-      showCustomAlert("Login Failed", backendMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const profile = await getProfile();
+
+    dispatch(
+      fetchProfileSuccess({
+        email: profile?.email || email,
+        name: profile?.name || email.split("@")[0], 
+        photo: profile?.photo || null,
+      })
+    );
+
+    // 4️⃣ navigate
+    navigation.replace("Tabs");
+  } catch (error) {
+    console.error("Login Error:", error);
+    const backendMessage =
+      error?.response?.data?.message || "Something went wrong";
+    showCustomAlert("Login Failed", backendMessage);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <>
       <ScrollView contentContainerStyle={styles.container}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-        >
-          <Ionicons name="chevron-back" size={24} color="black" />
-        </TouchableOpacity>
 
         <Text style={styles.title}>Welcome</Text>
         <Text style={styles.subtitle}>Login to your account</Text>
@@ -154,15 +151,6 @@ export default function LoginScreen({ navigation }) {
           <View style={styles.line} />
         </View>
 
-        <TouchableOpacity style={styles.googleButton}>
-          <Image
-            source={{
-              uri: "https://img.icons8.com/color/48/000000/google-logo.png",
-            }}
-            style={styles.googleIcon}
-          />
-          <Text style={styles.googleText}>Sign in with Google</Text>
-        </TouchableOpacity>
 
         <View style={styles.bottomContainer}>
           <Text style={styles.bottomText}>Don't have an account? </Text>

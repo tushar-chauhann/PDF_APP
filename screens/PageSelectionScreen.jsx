@@ -27,7 +27,6 @@ export default function PageSelectionScreen({ navigation, route }) {
   const [allSelected, setAllSelected] = useState(false);
   const [isThreeColumn, setIsThreeColumn] = useState(false);
 
-  // Notification state
   const [showNotice, setShowNotice] = useState(false);
   const slideAnim = useState(new Animated.Value(-100))[0];
 
@@ -35,7 +34,6 @@ export default function PageSelectionScreen({ navigation, route }) {
     setAllSelected(selectedPages.length === totalPages);
   }, [selectedPages, totalPages]);
 
-  // Trigger iOS-style notification when signature is applied
   useEffect(() => {
     if (signaturesApplied > 0) {
       setShowNotice(true);
@@ -78,7 +76,6 @@ export default function PageSelectionScreen({ navigation, route }) {
     }
   };
 
-  // ✅ Updated Preview: Go back instead of navigate forward
   const handlePreview = () => {
     navigation.navigate("ImageExport", {
       pdfPages,
@@ -125,7 +122,6 @@ export default function PageSelectionScreen({ navigation, route }) {
             />
           </View>
 
-          {/* Signature Indicator */}
           {hasSignatures && (
             <View className="absolute top-3 left-3">
               <View className="bg-green-500 rounded-full w-6 h-6 items-center justify-center">
@@ -134,7 +130,6 @@ export default function PageSelectionScreen({ navigation, route }) {
             </View>
           )}
 
-          {/* Selection Indicator */}
           <View className="absolute top-3 right-3">
             <View
               className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
@@ -162,9 +157,7 @@ export default function PageSelectionScreen({ navigation, route }) {
 
   return (
     <View className="flex-1 bg-white">
-      <View className="pt-12" />
-
-      {/* iOS Style Notification */}
+      <View className="pt-12" />={" "}
       {showNotice && (
         <Animated.View
           style={{
@@ -193,8 +186,6 @@ export default function PageSelectionScreen({ navigation, route }) {
           </Text>
         </Animated.View>
       )}
-
-      {/* Header */}
       <View className="flex-row items-center justify-between px-4 pb-4">
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -207,7 +198,6 @@ export default function PageSelectionScreen({ navigation, route }) {
           Page selection
         </Text>
 
-        {/* Toggle Grid Layout */}
         <TouchableOpacity
           onPress={() => setIsThreeColumn((prev) => !prev)}
           className="w-10 h-10 items-center justify-center"
@@ -219,8 +209,6 @@ export default function PageSelectionScreen({ navigation, route }) {
           />
         </TouchableOpacity>
       </View>
-
-      {/* Pages Grid */}
       <ScrollView
         className="flex-1 px-4"
         showsVerticalScrollIndicator={false}
@@ -247,8 +235,6 @@ export default function PageSelectionScreen({ navigation, route }) {
           )}
         </View>
       </ScrollView>
-
-      {/* Bottom Actions */}
       <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-4">
         <View className="flex-row items-center justify-between">
           <TouchableOpacity
@@ -271,7 +257,6 @@ export default function PageSelectionScreen({ navigation, route }) {
             </Text>
           </TouchableOpacity>
 
-          {/* ✅ Only Preview Button */}
           <TouchableOpacity
             onPress={handlePreview}
             disabled={selectedPages.length === 0}

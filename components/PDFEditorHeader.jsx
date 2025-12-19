@@ -1,4 +1,3 @@
-// components/PDFEditorHeader.jsx
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";

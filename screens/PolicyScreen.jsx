@@ -14,7 +14,6 @@ export default function PolicyScreen({ navigation }) {
 
   return (
     <View className="flex-1" style={{ backgroundColor: bgColor }}>
-      {/* Header */}
       <View
         className="w-full flex-row items-center px-4 py-3 mt-11 border-b"
         style={{

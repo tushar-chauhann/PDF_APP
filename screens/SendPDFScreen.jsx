@@ -14,12 +14,10 @@ import axios from "axios";
 import CustomAlert from "../components/CustomAlert";
 
 export default function SendPDFScreen({ navigation, route }) {
-  // If opened from DocumentDetailScreen (pre-attached PDF)
   const passedDocId = route?.params?.docId || null;
   const passedFileUrl = route?.params?.fileUrl || null;
   const passedFileName = route?.params?.fileName || null;
 
-  // If user opened from TAB → allow file picking
   const [file, setFile] = useState(
     passedFileUrl
       ? {
@@ -49,7 +47,6 @@ export default function SendPDFScreen({ navigation, route }) {
     setAlertVisible(true);
   };
 
-  // PICK PDF — Only if NOT passed from previous screen
   const pickFile = async () => {
     try {
       const res = await DocumentPicker.getDocumentAsync({
@@ -66,7 +63,6 @@ export default function SendPDFScreen({ navigation, route }) {
         type: "application/pdf",
       });
 
-      // If user picks file manually → docId null (no DB link)
       setDocId(null);
     } catch (e) {
       console.log("FILE PICK ERROR:", e);
@@ -164,7 +160,6 @@ export default function SendPDFScreen({ navigation, route }) {
           style={{ textAlignVertical: "top" }}
         />
 
-        {/* FILE BOX */}
         <TouchableOpacity
           onPress={!passedFileUrl ? pickFile : null}
           className="bg-gray-100 p-3 rounded-xl mb-4"

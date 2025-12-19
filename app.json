@@ -20,12 +20,9 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-
       "edgeToEdgeEnabled": true,
       "package": "com.anonymous.pdfscannerApp",
-      "usesCleartextTraffic": true,
-      "permissions": ["INTERNET", "NOTIFICATIONS",  "VIBRATE", "RECEIVE_BOOT_COMPLETED"]
-
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -37,7 +34,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "c79765fd-d28d-41d8-a76e-e8aa0cfbc3f6"
+        "projectId": "8f805067-8b56-4801-bc41-2d300855700d"
       }
     }
   }

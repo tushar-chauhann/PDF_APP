@@ -1,21 +1,19 @@
-// components/DocumentOptionsMenu.jsx
-import React from "react";
+import React, { useContext } from "react";
 import {
-  View,
-  Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
   Animated,
   TextInput,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
+import { AppContext } from "../../context/AppContext";
+import AppText from "../AppText";
+import AppView from "../AppView";
 
 export default function DocumentOptionsMenu({
   menuData,
   menuPos,
   menuAnim,
-  darkMode,
-  theme,
   renamingId,
   renameText,
   setRenameText,
@@ -26,91 +24,158 @@ export default function DocumentOptionsMenu({
   closeMenu,
   starred,
 }) {
+  const { theme } = useContext(AppContext);
+
   if (!menuData) return null;
 
   const isRenaming = renamingId === menuData.item.id;
 
   return (
     <TouchableWithoutFeedback onPress={closeMenu}>
-      <Animated.View
+      <AppView
         style={{
           position: "absolute",
           top: 0,
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: "rgba(0,0,0,0.05)",
-          opacity: menuAnim,
+          backgroundColor: "transparent",
         }}
       >
+        {/* 🔹 OVERLAY (opacity ONLY here) */}
+        <Animated.View
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0,0,0,0.3)",
+            opacity: menuAnim,
+          }}
+        />
+
+        {/* 🔹 MENU (NO opacity here) */}
         <Animated.View
           style={{
             position: "absolute",
             top: menuPos.top,
-            right: 10,
-            width: isRenaming ? 350 : 180,
-            backgroundColor: darkMode ? "#2A2A2A" : "#fff",
-            paddingVertical: 8,
+            left: menuPos.left,
+            width: isRenaming ? 350 : 200,
+            backgroundColor: theme.card,
             borderRadius: 16,
             borderWidth: 1,
-            borderColor: darkMode ? "#555" : "#ddd",
+            borderColor: theme.border,
+            paddingVertical: 6,
           }}
         >
           {isRenaming ? (
-            <View className="p-3">
+            <AppView
+              style={{
+                padding: 12,
+                backgroundColor: "transparent",
+              }}
+            >
               <TextInput
                 value={renameText}
                 onChangeText={setRenameText}
-                className="bg-gray-100 rounded-xl px-3 py-2"
                 placeholder="Enter name"
+                placeholderTextColor={theme.subtext}
+                style={{
+                  backgroundColor: theme.background,
+                  color: theme.text,
+                  borderWidth: 1,
+                  borderColor: theme.border,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                }}
               />
+
               <TouchableOpacity
-                className="bg-blue-600 mt-3 p-2 rounded-xl"
                 onPress={() => saveRename(menuData.item)}
+                style={{
+                  backgroundColor: theme.primary,
+                  marginTop: 12,
+                  paddingVertical: 10,
+                  borderRadius: 12,
+                }}
               >
-                <Text className="text-white text-center font-semibold">
+                <AppText
+                  style={{
+                    textAlign: "center",
+                    fontWeight: "600",
+                    color: theme.buttonText,
+                  }}
+                >
                   Save
-                </Text>
+                </AppText>
               </TouchableOpacity>
-            </View>
+            </AppView>
           ) : (
             <>
-              {/* RENAME */}
+              {/* Rename */}
               <TouchableOpacity
                 onPress={() => handleRename(menuData.item)}
-                className="flex-row items-center px-4 py-3"
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  padding: 12,
+                }}
               >
-                <MaterialIcons name="edit" size={20} color="#007AFF" />
-                <Text className="ml-3 text-base">Rename</Text>
+                <MaterialIcons
+                  name="edit"
+                  size={20}
+                  color={theme.primary}
+                />
+                <AppText style={{ marginLeft: 12 }}>
+                  Rename
+                </AppText>
               </TouchableOpacity>
 
-              {/* DELETE */}
+              {/* Delete */}
               <TouchableOpacity
                 onPress={() => handleDelete(menuData.item)}
-                className="flex-row items-center px-4 py-3"
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  padding: 12,
+                }}
               >
-                <MaterialIcons name="delete" size={20} color="#FF3B30" />
-                <Text className="ml-3 text-base">Delete</Text>
+                <MaterialIcons
+                  name="delete"
+                  size={20}
+                  color={theme.danger}
+                />
+                <AppText style={{ marginLeft: 12 }}>
+                  Delete
+                </AppText>
               </TouchableOpacity>
 
-              {/* STAR / UNSTAR */}
+              {/* Star */}
               <TouchableOpacity
                 onPress={() => handleStar(menuData.item)}
-                className="flex-row items-center px-4 py-3"
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  padding: 12,
+                }}
               >
                 <MaterialIcons
                   name={
-                    starred?.[menuData.item.id] ? "star" : "star-border"
+                    starred?.[menuData.item.id]
+                      ? "star"
+                      : "star-border"
                   }
                   size={20}
-                  color="#FFB300"
+                  color={theme.warning}
                 />
-                <Text className="ml-3 text-base">
+                <AppText style={{ marginLeft: 12 }}>
                   {starred?.[menuData.item.id] ? "Unstar" : "Star"}
-                </Text>
+                </AppText>
               </TouchableOpacity>
 
-              {/* DETAILS */}
+              {/* Details */}
               <TouchableOpacity
                 onPress={() => {
                   closeMenu();
@@ -118,15 +183,25 @@ export default function DocumentOptionsMenu({
                     doc: menuData.item,
                   });
                 }}
-                className="flex-row items-center px-4 py-3"
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  padding: 12,
+                }}
               >
-                <MaterialIcons name="info" size={20} color={theme.text} />
-                <Text className="ml-3 text-base">Details</Text>
+                <MaterialIcons
+                  name="info"
+                  size={20}
+                  color={theme.icon}
+                />
+                <AppText style={{ marginLeft: 12 }}>
+                  Details
+                </AppText>
               </TouchableOpacity>
             </>
           )}
         </Animated.View>
-      </Animated.View>
+      </AppView>
     </TouchableWithoutFeedback>
   );
 }

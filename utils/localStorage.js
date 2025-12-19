@@ -2,7 +2,6 @@ import * as FileSystem from "expo-file-system";
 
 const FILE_PATH = FileSystem.documentDirectory + "userdata.json";
 
-// ⭐ Save (merge with previous data)
 export const saveUserData = async (data) => {
   try {
     let existing = {};
@@ -21,7 +20,6 @@ export const saveUserData = async (data) => {
   }
 };
 
-// ⭐ Get
 export const getUserData = async () => {
   try {
     const file = await FileSystem.getInfoAsync(FILE_PATH);
@@ -35,7 +33,6 @@ export const getUserData = async () => {
   }
 };
 
-// ⭐ Delete
 export const removeUserData = async () => {
   try {
     const file = await FileSystem.getInfoAsync(FILE_PATH);

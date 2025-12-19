@@ -1,15 +1,9 @@
 import { useMemo, useEffect, useCallback, useState, useRef } from "react";
 import {
   View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
   ToastAndroid,
-  Modal,
   Platform,
-  TextInput,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
 import Pdf from "react-native-pdf";
 import SignatureModal from "../components/SignatureModal";
 import DraggableSignature from "../components/DraggableSignature";
@@ -17,12 +11,9 @@ import ViewShot from "react-native-view-shot";
 import * as FileSystem from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { captureRef } from "react-native-view-shot";
 import StampModal from "../components/StampModal";
-import JSZip from "jszip";
 import { completeDocument } from "../utils/api";
 
-// ⬇ NEW COMPONENT IMPORTS
 import PDFEditorHeader from "../components/PDFEditorHeader";
 import PDFPageDots from "./PDFView/PDFPageDots";
 import PDFActionBar from "../components/PDFActionBar";
@@ -34,11 +25,9 @@ export default function PDFEditScreen({ navigation, route }) {
   const { doc } = route.params || {};
   const initialUri = route?.params?.fileUrl || null;
 
-  // refs
   const viewShotRef = useRef(null);
   const pdfRef = useRef(null);
 
-  // Loading and paging
   const [sourceUri, setSourceUri] = useState(initialUri);
   const [isSaving, setIsSaving] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
@@ -46,29 +35,22 @@ export default function PDFEditScreen({ navigation, route }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  // Measured PDF viewport
   const [pdfSize, setPdfSize] = useState({ width: 0, height: 0 });
 
-  // Signature state
   const [showSignature, setShowSignature] = useState(false);
   const [signatures, setSignatures] = useState([]);
   const [selectedSignatureId, setSelectedSignatureId] = useState(null);
   const [hideSignatureControls, setHideSignatureControls] = useState(false);
 
-  // Stamp state
   const [showStamp, setShowStamp] = useState(false);
 
-  // Save options modal
   const [showSaveOptions, setShowSaveOptions] = useState(false);
 
-  // Filename input modal
   const [showFilenameInput, setShowFilenameInput] = useState(false);
   const [filename, setFilename] = useState("");
 
-  // Enhanced Save Options Modal
   const [showEnhancedSaveOptions, setShowEnhancedSaveOptions] = useState(false);
 
-  // Sync uri + filename when loading
   useEffect(() => {
     const next = route?.params?.fileUrl || null;
     setSourceUri(next);
@@ -89,7 +71,6 @@ export default function PDFEditScreen({ navigation, route }) {
     [currentPage, totalPages]
   );
 
-  // Prepare dots
   const dots = useMemo(() => {
     const items = [];
     const total = Math.max(totalPages, 1);
@@ -171,7 +152,6 @@ export default function PDFEditScreen({ navigation, route }) {
     if (selectedSignatureId === id) setSelectedSignatureId(null);
   };
 
-  // ------- CREATE PDF, SHARE, PRINT, ETC -------
   const generateSignedPDF = async () => {
     try {
       setHideSignatureControls(true);
@@ -325,13 +305,11 @@ export default function PDFEditScreen({ navigation, route }) {
     setShowFilenameInput(true);
   };
 
-  // WORD / IMAGE / ZIP converters unchanged…
 
   return (
     <View className="flex-1 bg-white">
       <View className="pt-10" />
 
-      {/* HEADER (EXTRACTED) */}
       <PDFEditorHeader
         safeCurrentPage={safeCurrentPage}
         totalPages={totalPages}
@@ -341,10 +319,8 @@ export default function PDFEditScreen({ navigation, route }) {
         onSave={submitSignedDocumentToBackend}
       />
 
-      {/* PAGE DOTS (EXTRACTED) */}
       <PDFPageDots safeCurrentPage={safeCurrentPage} totalPages={totalPages} dots={dots} />
 
-      {/* PDF + SIGNATURE AREA */}
       <View className="flex-1 mt-3 px-4">
         <View className="flex-1 rounded-2xl bg-white shadow-lg overflow-hidden">
           <ViewShot
@@ -420,7 +396,6 @@ export default function PDFEditScreen({ navigation, route }) {
         </View>
       </View>
 
-      {/* ACTION BAR (EXTRACTED) */}
       <PDFActionBar
         setShowSignature={setShowSignature}
         setShowStamp={setShowStamp}
@@ -428,11 +403,9 @@ export default function PDFEditScreen({ navigation, route }) {
         isConverting={isConverting}
       />
 
-      {/* EXISTING MODALS */}
       <StampModal visible={showStamp} onClose={() => setShowStamp(false)} onSave={handleSaveStamp} />
       <SignatureModal visible={showSignature} onClose={() => setShowSignature(false)} onSave={handleSaveSignature} />
 
-      {/* SAVE OPTIONS MODAL (EXTRACTED) */}
       <SaveOptionsModal
         visible={showSaveOptions}
         setVisible={setShowSaveOptions}
@@ -445,7 +418,6 @@ export default function PDFEditScreen({ navigation, route }) {
         isConverting={isConverting}
       />
 
-      {/* FILENAME MODAL (EXTRACTED) */}
       <FilenameInputModal
         visible={showFilenameInput}
         setVisible={setShowFilenameInput}
@@ -456,7 +428,6 @@ export default function PDFEditScreen({ navigation, route }) {
         handleSaveToDevice={handleSaveToDevice}
       />
 
-      {/* ENHANCED SAVE MODAL (EXTRACTED) */}
       <EnhancedSaveOptionsModal
         visible={showEnhancedSaveOptions}
         setVisible={setShowEnhancedSaveOptions}

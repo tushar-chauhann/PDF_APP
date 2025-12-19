@@ -8,7 +8,6 @@ import {
   Easing,
   Dimensions,
   TouchableWithoutFeedback,
-  Alert,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { AppContext } from "../context/AppContext";
@@ -22,6 +21,7 @@ export default function Navbar({
   onFilterSelect,
   onSearchQuery,
   isFilesScreen = false,
+  hideSearchAndFilter = false,
 }) {
   const { docs, darkMode, setDarkMode } = useContext(AppContext);
 
@@ -39,7 +39,6 @@ export default function Navbar({
 
   const screenWidth = Dimensions.get("window").width;
 
-  // CATEGORY FILTER (Files Screen)
   const categoryOptions = [
     { label: "All Documents", key: "All" },
     { label: "Draft", key: "Draft" },
@@ -48,7 +47,6 @@ export default function Navbar({
     { label: "Completed", key: "Completed" },
   ];
 
-  // SORT OPTIONS (Other Screens)
   const sortOptions = [
     { label: "By name", key: "name" },
     { label: "By date modified", key: "date" },
@@ -64,7 +62,6 @@ export default function Navbar({
     setAlertVisible(true);
   };
 
-  // SEARCH
   const toggleSearch = () => {
     Animated.timing(searchAnim, {
       toValue: searchActive ? 0 : 1,
@@ -81,7 +78,6 @@ export default function Navbar({
     });
   };
 
-  // FILTER
   const toggleFilter = () => {
     Animated.timing(filterAnim, {
       toValue: showFilter ? 0 : 1,
@@ -102,7 +98,6 @@ export default function Navbar({
     onSearchQuery?.(clean);
   };
 
-  // SORT
   const handleSort = (type, dir = "asc") => {
     let sorted = [...docs];
 
@@ -135,7 +130,7 @@ export default function Navbar({
 
   const inputWidth = searchAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, screenWidth * 0.65],
+    outputRange: [0, Math.min(screenWidth * 0.7, 500)],
   });
 
   const titleOpacity = searchAnim.interpolate({
@@ -163,7 +158,6 @@ export default function Navbar({
 
   return (
     <>
-      {/* NAVBAR */}
       <View
         className="py-4 shadow-md"
         style={{
@@ -177,7 +171,6 @@ export default function Navbar({
           alignItems: "center",
         }}
       >
-        {/* LEFT AREA */}
         <View style={{ width: 50, justifyContent: "center" }}>
           {!searchActive && (
             <TouchableOpacity
@@ -189,9 +182,7 @@ export default function Navbar({
           )}
         </View>
 
-        {/* CENTER AREA (TITLE OR SEARCH BAR) */}
         <View style={{ flex: 1, alignItems: "center" }}>
-          {/* TITLE */}
           {!searchActive && (
             <Animated.Text
               className="text-white text-lg font-semibold"
@@ -204,18 +195,20 @@ export default function Navbar({
             </Animated.Text>
           )}
 
-          {/* SEARCH BAR */}
           <Animated.View
             pointerEvents={searchActive ? "auto" : "none"}
             style={{
               width: inputWidth,
-              overflow: "hidden",
-              backgroundColor: "#ffffff22",
-              borderRadius: 20,
+              height: searchActive ? 40 : 0,
+              opacity: searchActive ? 1 : 0,
               flexDirection: "row",
               alignItems: "center",
-              paddingHorizontal: 10,
-              position: searchActive ? "absolute" : "relative",
+              paddingHorizontal: searchActive ? 10 : 0,
+              backgroundColor: searchActive ? "#ffffff22" : "transparent",
+              borderRadius: searchActive ? 20 : 0,
+              justifyContent: "center",
+              overflow: "hidden",
+              alignSelf: "center",
             }}
           >
             {searchActive && (
@@ -230,7 +223,8 @@ export default function Navbar({
                     flex: 1,
                     color: "white",
                     marginLeft: 6,
-                    fontSize: 15,
+                    fontSize: 16,
+                    paddingVertical: 0,
                   }}
                   autoFocus
                 />
@@ -239,24 +233,32 @@ export default function Navbar({
           </Animated.View>
         </View>
 
-        {/* RIGHT AREA */}
         <View
           style={{
-            width: 100,
+            width: 96,
             flexDirection: "row",
             justifyContent: "flex-end",
+            alignItems: "center",
           }}
         >
-          <TouchableOpacity
-            onPress={toggleSearch}
-            className="p-2 rounded-full mr-1"
-          >
-            <MaterialIcons
-              name={searchActive ? "close" : "search"}
-              size={23}
-              color="#FFFFFF"
-            />
-          </TouchableOpacity>
+          {!hideSearchAndFilter && (
+            <TouchableOpacity
+              onPress={toggleSearch}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <MaterialIcons
+                name={searchActive ? "close" : "search"}
+                size={22}
+                color="#FFFFFF"
+              />
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             onPress={handleDarkModePress}
@@ -269,19 +271,19 @@ export default function Navbar({
             />
           </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={toggleFilter}
-            className="p-2 rounded-full ml-1"
-          >
-            <MaterialIcons name="tune" size={23} color="#FFFFFF" />
-          </TouchableOpacity>
+          {!hideSearchAndFilter && (
+            <TouchableOpacity
+              onPress={toggleFilter}
+              className="p-2 rounded-full ml-1"
+            >
+              <MaterialIcons name="tune" size={23} color="#FFFFFF" />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* SIDEBAR */}
       <Sidebar open={open} onClose={() => setOpen(false)} />
 
-      {/* FILTER DROPDOWN */}
       {showFilter && (
         <View
           style={{
@@ -294,14 +296,12 @@ export default function Navbar({
             elevation: 999999999,
           }}
         >
-          {/* backdrop */}
           <TouchableWithoutFeedback onPress={toggleFilter}>
             <View style={{ flex: 1 }} />
           </TouchableWithoutFeedback>
 
-          {/* DROPDOWN */}
           <Animated.View
-            className="absolute right-4 top-[100px] bg-white rounded-2xl p-2 w-48"
+            className="absolute right-4 top-[72px] bg-white rounded-2xl p-2 w-48"
             style={{
               opacity: filterOpacity,
               transform: [{ translateY: filterTranslate }],

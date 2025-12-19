@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  Alert,
-  Image,
-  ActivityIndicator,
-  ScrollView,
-} from "react-native";
-import Signature from "react-native-signature-canvas";
+import { View, Text, TouchableOpacity, Modal, ScrollView } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { WebView } from "react-native-webview";
@@ -47,7 +37,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
     maxWidth: 4,
     dotSize: 4,
   });
-
   const signatureCacheRef = useRef({
     data: "",
     color: "#000000",
@@ -60,7 +49,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
 
   const webviewRef = useRef(null);
 
-  // ------------------ Extracted into Hook ------------------
   const { webviewHtml, runWebTask, onWebViewMessage } = useSignatureWebEngine(
     webviewRef,
     onSave,
@@ -70,7 +58,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
     setProcessedImage,
     setIsProcessing
   );
-  // ----------------------------------------------------------
 
   const showCustomAlert = (title, message, onConfirm = () => {}) => {
     setAlertTitle(title);
@@ -111,7 +98,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
       allowsEditing: true,
       aspect: [4, 1],
     });
-
     if (!r.canceled) {
       setPickedUri(r.assets[0].uri);
       setProcessedImage(null);
@@ -164,7 +150,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
         width: 1400,
         height: 500,
       });
-
       return;
     }
 
@@ -241,7 +226,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
 
   useEffect(() => {
     if (!visible) return;
-
     setTab("type");
     setColor("#000000");
     setWidth(4);
@@ -280,7 +264,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
         />
 
         <View className="w-[94%] h-[85%] bg-white rounded-2xl overflow-hidden">
-          {/* Header */}
           <View className="flex-row items-center justify-between px-3 py-2 border-b border-black/10">
             <Text className="text-base font-bold text-black">
               Create signature
@@ -290,7 +273,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
             </TouchableOpacity>
           </View>
 
-          {/* Tabs */}
           <View className="px-3 py-2">
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="flex-row gap-2">
@@ -325,7 +307,6 @@ export default function SignatureModal({ visible, onClose, onSave }) {
             </ScrollView>
           </View>
 
-          {/* CONTENT */}
           <View className="flex-1 px-3 pb-2">
             {tab === "type" && (
               <TypeTab

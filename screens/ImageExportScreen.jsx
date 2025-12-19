@@ -9,7 +9,6 @@ import PageImagesPreview from "../components/ImageExport/PageImagesPreview";
 import GeneratingLoader from "../components/ImageExport/GeneratingLoader";
 import ExportActionBar from "../components/ImageExport/ExportActionBar";
 
-// ⬇ NEW HOOKS
 import useNotificationBanner from "../hooks/useNotificationBanner";
 import useImageGeneration from "../hooks/useImageGeneration";
 import useImageExportActions from "../hooks/useImageExportActions";
@@ -30,10 +29,8 @@ export default function ImageExportScreen({ navigation, route }) {
 
   const longImageViewRef = useRef();
 
-  // 🔹 Notification Hook
   const { showNotification, slideAnim } = useNotificationBanner(signaturesApplied);
 
-  // 🔹 Image Generation Hook
   const {
     isGenerating,
     generatedImages,
@@ -50,7 +47,6 @@ export default function ImageExportScreen({ navigation, route }) {
     longImageViewRef
   );
 
-  // 🔹 Export Actions Hook
   const { isProcessing, handleShare, handleSaveToDevice } =
     useImageExportActions(
       exportType,
@@ -61,7 +57,6 @@ export default function ImageExportScreen({ navigation, route }) {
       createSingleLongImage
     );
 
-  // 🔹 Navigation Hook
   const { navigateToPageSelection } = usePageNavigation(
     navigation,
     totalPages,
@@ -72,7 +67,6 @@ export default function ImageExportScreen({ navigation, route }) {
     currentPageWithSignatures
   );
 
-  // Regenerate previews when type/pages change
   useEffect(() => {
     generateImages();
   }, [exportType, selectedPages]);
@@ -80,7 +74,6 @@ export default function ImageExportScreen({ navigation, route }) {
   return (
     <View className="flex-1 bg-white">
 
-      {/* Notification */}
       <SuccessNotificationBanner
         showNotification={showNotification}
         slideAnim={slideAnim}
@@ -89,7 +82,6 @@ export default function ImageExportScreen({ navigation, route }) {
 
       <View className="pt-12" />
 
-      {/* Header */}
       <ImageExportHeader
         navigation={navigation}
         exportType={exportType}
@@ -98,7 +90,6 @@ export default function ImageExportScreen({ navigation, route }) {
         navigateToPageSelection={navigateToPageSelection}
       />
 
-      {/* Dropdown */}
       <ExportTypeDropdown
         showDropdown={showDropdown}
         setShowDropdown={setShowDropdown}
@@ -106,7 +97,6 @@ export default function ImageExportScreen({ navigation, route }) {
         setExportType={setExportType}
       />
 
-      {/* Content */}
       <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false}>
         {isGenerating ? (
           <GeneratingLoader />
@@ -121,7 +111,6 @@ export default function ImageExportScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      {/* Bottom Buttons */}
       <ExportActionBar
         handleShare={handleShare}
         handleSaveToDevice={handleSaveToDevice}

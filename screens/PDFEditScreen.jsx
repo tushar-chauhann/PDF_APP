@@ -22,22 +22,17 @@ import StampModal from "../components/StampModal";
 import JSZip from "jszip";
 import { completeDocument } from "../utils/api";
 import { PDFDocument, rgb } from "pdf-lib";
-import * as MediaLibrary from "expo-media-library";
 import { Buffer } from "buffer";
-
-
+import { useContext } from "react";
+import { AppContext } from "../context/AppContext";
 
 export default function PDFEditScreen({ navigation, route }) {
   const { doc } = route.params || {};
   const initialUri = route?.params?.fileUrl || null;
 
-
-
-  // refs
   const viewShotRef = useRef(null);
   const pdfRef = useRef(null);
 
-  // Loading and paging
   const [sourceUri, setSourceUri] = useState(initialUri);
   const [isSaving, setIsSaving] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
@@ -45,29 +40,24 @@ export default function PDFEditScreen({ navigation, route }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  // Measured PDF viewport
   const [pdfSize, setPdfSize] = useState({ width: 0, height: 0 });
 
-  // Signature state
   const [showSignature, setShowSignature] = useState(false);
   const [signatures, setSignatures] = useState([]);
   const [selectedSignatureId, setSelectedSignatureId] = useState(null);
   const [hideSignatureControls, setHideSignatureControls] = useState(false);
 
-  // Stamp state
   const [showStamp, setShowStamp] = useState(false);
 
-  // Save options modal
   const [showSaveOptions, setShowSaveOptions] = useState(false);
 
-  // Filename input modal
   const [showFilenameInput, setShowFilenameInput] = useState(false);
   const [filename, setFilename] = useState("");
 
-  // Enhanced Save Options Modal
   const [showEnhancedSaveOptions, setShowEnhancedSaveOptions] = useState(false);
 
-  // Keep URI in sync if route changes
+  const { darkMode, theme } = useContext(AppContext);
+
   useEffect(() => {
     const next = route?.params?.fileUrl || null;
     setSourceUri(next);
@@ -75,7 +65,6 @@ export default function PDFEditScreen({ navigation, route }) {
     setCurrentPage(1);
     setTotalPages(1);
 
-    // Set default filename based on document name or current date
     if (doc?.name) {
       setFilename(doc.name.replace(/\.[^/.]+$/, "") + "_signed");
     } else {
@@ -89,7 +78,6 @@ export default function PDFEditScreen({ navigation, route }) {
     [currentPage, totalPages]
   );
 
-  // Dots progress
   const dots = useMemo(() => {
     const items = [];
     const total = Math.max(totalPages, 1);
@@ -105,42 +93,40 @@ export default function PDFEditScreen({ navigation, route }) {
     return items;
   }, [safeCurrentPage, totalPages]);
 
-  // Initial normalized position for a new signature
   const getInitialNormPos = useCallback(
     () => ({ normX: 0.3, normY: 0.25 }),
     []
   );
 
   const handleSaveSignature = (signature, color, width, backgroundImage) => {
-  console.log("📥 SIGNATURE RECEIVED IN PDF SCREEN:", signature);
+    console.log(" SIGNATURE RECEIVED IN PDF SCREEN:", signature);
 
-  const { normX, normY } = getInitialNormPos();
+    const { normX, normY } = getInitialNormPos();
 
-  const newSig = {
-    id: Date.now(),
-    signature,
-    color,
-    width,
-    backgroundImage: backgroundImage || null,
-    scale: 1,
-    rotate: 0,
-    page: safeCurrentPage,
-    normX,
-    normY,
+    const newSig = {
+      id: Date.now(),
+      signature,
+      color,
+      width,
+      backgroundImage: backgroundImage || null,
+      scale: 1,
+      rotate: 0,
+      page: safeCurrentPage,
+      normX,
+      normY,
+    };
+
+    setSignatures((prev) => [...prev, newSig]);
+    setSelectedSignatureId(newSig.id);
+
+    ToastAndroid.show("Signature added ✅", ToastAndroid.SHORT);
   };
-
-  setSignatures((prev) => [...prev, newSig]);
-  setSelectedSignatureId(newSig.id);
-
-  ToastAndroid.show("Signature added ✅", ToastAndroid.SHORT);
-};
-
 
   const handleSaveStamp = (stampData) => {
     const { normX, normY } = getInitialNormPos();
     const newStamp = {
       id: Date.now(),
-      signature: stampData, // Use stampData directly
+      signature: stampData,
       scale: 1,
       rotate: 0,
       page: safeCurrentPage,
@@ -152,7 +138,6 @@ export default function PDFEditScreen({ navigation, route }) {
     ToastAndroid.show("Stamp added!", ToastAndroid.SHORT);
   };
 
-  // Update normalized coords when a signature moves
   const handleSignatureChange = useCallback(
     (updatedSig) => {
       setSignatures((prev) =>
@@ -176,304 +161,214 @@ export default function PDFEditScreen({ navigation, route }) {
     if (selectedSignatureId === id) setSelectedSignatureId(null);
   };
 
-  
-
   const generateSignedPDF = async () => {
-  try {
-    console.log("📝 Generating REAL PDF using pdf-lib...");
-
-    // 1) Read original PDF as base64
-    const existingBase64 = await FileSystem.readAsStringAsync(sourceUri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-
-    if (!existingBase64 || existingBase64.length < 10) {
-      throw new Error("Original PDF could not be read or is empty");
-    }
-
-    // Convert base64 -> Uint8Array
-    let existingPdfBytes;
     try {
-      existingPdfBytes = Buffer.from(existingBase64, "base64");
-    } catch (err) {
-      const binary = atob(existingBase64);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      existingPdfBytes = bytes;
-    }
+      const existingBase64 = await FileSystem.readAsStringAsync(sourceUri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
 
-    const pdfDoc = await PDFDocument.load(existingPdfBytes);
-    const pages = pdfDoc.getPages();
+      if (!existingBase64 || existingBase64.length < 10) {
+        throw new Error("Original PDF could not be read or is empty");
+      }
 
-    // 2) Embed each signature properly
-    for (const sig of signatures) {
-      if (!sig || !sig.signature || !sig.page) continue;
-
-      const pageIndex = Math.max(0, Math.min(sig.page - 1, pages.length - 1));
-      const page = pages[pageIndex];
-      if (!page) continue;
-
-      const { width, height } = page.getSize();
-
-      // Convert normalized coords → PDF coords
-      const x = (sig.normX ?? 0) * width;
-      const y = height - (sig.normY ?? 0) * height;
-
-      // Clean base64 signature
-      const pngBase64 = sig.signature.replace(/^data:image\/png;base64,/, "");
-      if (!pngBase64) continue;
-
-      // Embed PNG image
-      let pngImage;
+      let existingPdfBytes;
       try {
-        pngImage = await pdfDoc.embedPng(pngBase64);
-      } catch (e) {
-        const binary = atob(pngBase64);
+        existingPdfBytes = Buffer.from(existingBase64, "base64");
+      } catch (err) {
+        const binary = atob(existingBase64);
         const bytes = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        pngImage = await pdfDoc.embedPng(bytes);
+        existingPdfBytes = bytes;
       }
 
-      // ----------- ⭐ SIGNATURE SIZE CONTROL (IMPORTANT) ------------
-      const MAX_WIDTH = 180;  // Customize for perfect size
-      const MAX_HEIGHT = 80;  // Customize for perfect size
+      const pdfDoc = await PDFDocument.load(existingPdfBytes);
+      const pages = pdfDoc.getPages();
 
-      const rawDims = pngImage.scale(1);
-      const widthRatio = MAX_WIDTH / rawDims.width;
-      const heightRatio = MAX_HEIGHT / rawDims.height;
+      for (const sig of signatures) {
+        if (!sig || !sig.signature || !sig.page) continue;
 
-      // automatic smallest scale to fit limit
-      const autoScale = Math.min(widthRatio, heightRatio);
+        const pageIndex = Math.max(0, Math.min(sig.page - 1, pages.length - 1));
+        const page = pages[pageIndex];
+        if (!page) continue;
 
-      // user scale (from pinch zoom) bounded
-      let userScale = sig.scale ?? 1;
-      userScale = Math.max(0.2, Math.min(userScale, 1)); // clamp between 0.2–1
+        const { width, height } = page.getSize();
 
-      const finalScale = autoScale * userScale;
+        const x = (sig.normX ?? 0) * width;
+        const y = height - (sig.normY ?? 0) * height;
 
-      const pngDims = pngImage.scale(finalScale);
-      // -------------------------------------------------------------
+        const pngBase64 = sig.signature.replace(/^data:image\/png;base64,/, "");
+        if (!pngBase64) continue;
 
-      // center signature on tap location
-      const drawX = x - pngDims.width / 2;
-      const drawY = y - pngDims.height / 2;
+        let pngImage;
+        try {
+          pngImage = await pdfDoc.embedPng(pngBase64);
+        } catch (e) {
+          const binary = atob(pngBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++)
+            bytes[i] = binary.charCodeAt(i);
+          pngImage = await pdfDoc.embedPng(bytes);
+        }
 
-      page.drawImage(pngImage, {
-        x: drawX,
-        y: drawY,
-        width: pngDims.width,
-        height: pngDims.height,
+        const MAX_WIDTH = 180;
+        const MAX_HEIGHT = 80;
+
+        const rawDims = pngImage.scale(1);
+        const widthRatio = MAX_WIDTH / rawDims.width;
+        const heightRatio = MAX_HEIGHT / rawDims.height;
+
+        const autoScale = Math.min(widthRatio, heightRatio);
+
+        let userScale = sig.scale ?? 1;
+        userScale = Math.max(0.2, Math.min(userScale, 1)); 
+
+        const finalScale = autoScale * userScale;
+
+        const pngDims = pngImage.scale(finalScale);
+
+        const drawX = x - pngDims.width / 2;
+        const drawY = y - pngDims.height / 2;
+
+        page.drawImage(pngImage, {
+          x: drawX,
+          y: drawY,
+          width: pngDims.width,
+          height: pngDims.height,
+        });
+      }
+
+      const outPdfBytes = await pdfDoc.save();
+
+      let outBase64;
+      try {
+        outBase64 = Buffer.from(outPdfBytes).toString("base64");
+      } catch (err) {
+        let binary = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < outPdfBytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(
+            null,
+            outPdfBytes.subarray(i, i + chunk)
+          );
+        }
+        outBase64 = btoa(binary);
+      }
+
+      const outPath = `${FileSystem.cacheDirectory}signed-final-${Date.now()}.pdf`;
+      await FileSystem.writeAsStringAsync(outPath, outBase64, {
+        encoding: FileSystem.EncodingType.Base64,
       });
+
+      console.log(" REAL PDF generated at:", outPath);
+      return outPath;
+    } catch (e) {
+      console.error("REAL PDF GENERATION FAILED:", e?.message || e);
+      throw e;
     }
-
-    // 3) Save updated PDF
-    const outPdfBytes = await pdfDoc.save();
-
-    // 4) Convert Uint8Array → base64
-    let outBase64;
-    try {
-      outBase64 = Buffer.from(outPdfBytes).toString("base64");
-    } catch (err) {
-      let binary = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < outPdfBytes.length; i += chunk) {
-        binary += String.fromCharCode.apply(
-          null,
-          outPdfBytes.subarray(i, i + chunk)
-        );
-      }
-      outBase64 = btoa(binary);
-    }
-
-    // 5) Save file to cache directory
-    const outPath = `${FileSystem.cacheDirectory}signed-final-${Date.now()}.pdf`;
-    await FileSystem.writeAsStringAsync(outPath, outBase64, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-
-    console.log("📄 PDF saved:", outPath, "| size:", outBase64.length);
-    return outPath;
-  } catch (e) {
-    console.error("❌ REAL PDF GENERATION FAILED:", e?.message || e);
-    throw e;
-  }
-};
-
-
-
-
-
-  
-  const submitSignedDocumentToBackend = async (finalSignatures) => {
-  try {
-    console.log("🚀 SUBMIT SIGNED CLICKED");
-    console.log("DOC ID:", doc?.id);
-    console.log("SIGNATURE COUNT:", signatures.length);
-
-    const result =  await completeDocument(doc.id, finalSignatures, pdfUri);
-
-
-
-    console.log("✅ BACKEND RESPONSE:", result);
-
-    ToastAndroid.show("Document marked as Completed ✅", ToastAndroid.SHORT);
-
-    navigation.reset({
-      index: 0,
-      routes: [{ name: "Tabs", params: { screen: "Home" } }],
-    });
-  } catch (err) {
-    console.error("❌ SUBMIT FAILED:", err);
-  }
-};
-
-
-
-
+  };
 
   const handleSaveToDevice = async (customFilename = null) => {
-  setIsSaving(true);
-  setShowEnhancedSaveOptions(false);
-  setShowFilenameInput(false);
+    setIsSaving(true);
+    setShowEnhancedSaveOptions(false);
+    setShowFilenameInput(false);
 
-  try {
-    ToastAndroid.show("Generating PDF...", ToastAndroid.SHORT);
+    try {
+      ToastAndroid.show("Generating PDF...", ToastAndroid.SHORT);
 
-    const pdfUri = await generateSignedPDF();
-    if (!pdfUri) throw new Error("Failed to generate PDF");
+      const pdfUri = await generateSignedPDF();
+      if (!pdfUri) throw new Error("Failed to generate PDF");
 
-    const finalFilename = customFilename || filename;
-    const pdfFilename = finalFilename.endsWith(".pdf")
-      ? finalFilename
-      : `${finalFilename}.pdf`;
+      const finalFilename = customFilename || filename;
+      const pdfFilename = finalFilename.endsWith(".pdf")
+        ? finalFilename
+        : `${finalFilename}.pdf`;
 
-    if (Platform.OS === "android") {
-      const downloadsDir = `${FileSystem.documentDirectory}Downloads/`;
-      const dirInfo = await FileSystem.getInfoAsync(downloadsDir);
+      if (Platform.OS === "android") {
+        const downloadsDir = `${FileSystem.documentDirectory}Downloads/`;
+        const dirInfo = await FileSystem.getInfoAsync(downloadsDir);
 
-      if (!dirInfo.exists) {
-        await FileSystem.makeDirectoryAsync(downloadsDir, { intermediates: true });
+        if (!dirInfo.exists) {
+          await FileSystem.makeDirectoryAsync(downloadsDir, {
+            intermediates: true,
+          });
+        }
+
+        const permanentUri = `${downloadsDir}${pdfFilename}`;
+        await FileSystem.copyAsync({ from: pdfUri, to: permanentUri });
+
+        await Sharing.shareAsync(permanentUri, {
+          mimeType: "application/pdf",
+          dialogTitle: "PDF Saved Successfully",
+          UTI: "com.adobe.pdf",
+        });
+      } else {
+        await Sharing.shareAsync(pdfUri);
       }
 
-      const permanentUri = `${downloadsDir}${pdfFilename}`;
-      await FileSystem.copyAsync({ from: pdfUri, to: permanentUri });
+      await completeAndRedirect();
+    } catch (e) {
+      console.error("[PDFEdit] Save failed:", e);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-      await Sharing.shareAsync(permanentUri, {
+  const handleShare = async () => {
+    setIsSaving(true);
+    setShowEnhancedSaveOptions(false);
+
+    try {
+      ToastAndroid.show("Preparing PDF for sharing...", ToastAndroid.SHORT);
+
+      const pdfUri = await generateSignedPDF();
+      if (!pdfUri) throw new Error("Failed to generate PDF");
+
+      await Sharing.shareAsync(pdfUri, {
         mimeType: "application/pdf",
-        dialogTitle: "PDF Saved Successfully",
+        dialogTitle: "Share Signed Document",
         UTI: "com.adobe.pdf",
       });
 
-    } else {
-      await Sharing.shareAsync(pdfUri);
+      await completeAndRedirect();
+    } catch (e) {
+      console.error("[PDFEdit] Share failed:", e);
+    } finally {
+      setIsSaving(false);
     }
+  };
 
-    // 🔥 Auto mark document as completed
-    await completeAndRedirect(signatures);
-
-
-
-  } catch (e) {
-    console.error("[PDFEdit] Save failed:", e);
-  } finally {
-    setIsSaving(false);
-  }
-};
-
-
-  const handleShare = async () => {
-  setIsSaving(true);
-  setShowEnhancedSaveOptions(false);
-
-  try {
-    ToastAndroid.show("Preparing PDF for sharing...", ToastAndroid.SHORT);
-
-    const pdfUri = await generateSignedPDF();
-    if (!pdfUri) throw new Error("Failed to generate PDF");
-
-    await Sharing.shareAsync(pdfUri, {
-      mimeType: "application/pdf",
-      dialogTitle: "Share Signed Document",
-      UTI: "com.adobe.pdf",
-    });
-
-    // 🔥 Auto mark document as completed
-    await completeAndRedirect(signatures);
-
-
-
-  } catch (e) {
-    console.error("[PDFEdit] Share failed:", e);
-  } finally {
-    setIsSaving(false);
-  }
-};
-
-
-
-// FINAL SUBMIT FLOW (restore old behaviour)
-const handleFinalSubmit = async () => {
-  console.log("🟡 [FINAL SUBMIT] handleFinalSubmit() called");
-
-  try {
-    setIsSaving(true);
-
-    console.log("🟡 [FINAL SUBMIT] Checking completeDocument import:", completeDocument);
-    console.log("🟡 [FINAL SUBMIT] DOC ID:", doc?.id);
-    console.log("🟡 [FINAL SUBMIT] Signatures Count:", signatures.length);
-
-    // 1️⃣ Generate PDF
-    console.log("🟡 [FINAL SUBMIT] Generating PDF...");
-    const pdfUri = await generateSignedPDF();
-    console.log("🟢 [FINAL SUBMIT] PDF Generated:", pdfUri);
-
-    // 2️⃣ Call backend
-    console.log("🟡 [FINAL SUBMIT] Calling submitSignedDocumentToBackend()");
-    await completeAndRedirect(signatures);
-
-
-
-  } catch (e) {
-    console.log("❌❌❌ [FINAL SUBMIT ERROR] -------------------------");
-    console.log("❌ ERROR NAME:", e?.name);
-    console.log("❌ ERROR MESSAGE:", e?.message);
-    console.log("❌ ERROR STACK:", e?.stack);
-    console.log("❌ ERROR FULL OBJECT:", JSON.stringify(e, null, 2));
-    console.log("❌ completeDocument inside error:", completeDocument);
-    console.log("❌ submitSignedDocumentToBackend exists:", !!submitSignedDocumentToBackend);
-    console.log("❌--------------------------------------------");
-  } finally {
-    setIsSaving(false);
-  }
-};
-
-
-
+  const handleFinalSubmit = async () => {
+    try {
+      setIsSaving(true);
+      const pdfUri = await generateSignedPDF();
+      await completeAndRedirect();
+    } catch (e) {
+      console.log(" ERROR NAME:", e?.name);
+      console.log(" ERROR MESSAGE:", e?.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handlePrint = async () => {
-  setIsSaving(true);
-  setShowEnhancedSaveOptions(false);
+    setIsSaving(true);
+    setShowEnhancedSaveOptions(false);
 
-  try {
-    ToastAndroid.show("Preparing PDF for printing...", ToastAndroid.SHORT);
+    try {
+      ToastAndroid.show("Preparing PDF for printing...", ToastAndroid.SHORT);
 
-    const pdfUri = await generateSignedPDF();
-    if (!pdfUri) throw new Error("Failed to generate PDF");
+      const pdfUri = await generateSignedPDF();
+      if (!pdfUri) throw new Error("Failed to generate PDF");
 
-    await Print.printAsync({ uri: pdfUri });
+      await Print.printAsync({ uri: pdfUri });
 
-    // 🔥 Auto mark document as completed
-    await completeAndRedirect(signatures);
-
-
-
-  } catch (e) {
-    console.error("[PDFEdit] Print failed:", e);
-  } finally {
-    setIsSaving(false);
-  }
-};
-
+      await completeAndRedirect();
+    } catch (e) {
+      console.error("[PDFEdit] Print failed:", e);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleSaveWithFilename = () => {
     setShowSaveOptions(false);
@@ -481,44 +376,45 @@ const handleFinalSubmit = async () => {
   };
 
   const convertPDFToWord = async () => {
-  setIsConverting(true);
-  setShowEnhancedSaveOptions(false);
+    setIsConverting(true);
+    setShowEnhancedSaveOptions(false);
 
-  try {
-    ToastAndroid.show("Converting PDF to Word...", ToastAndroid.SHORT);
+    try {
+      ToastAndroid.show("Converting PDF to Word...", ToastAndroid.SHORT);
 
-    setHideSignatureControls(true);
-    setSelectedSignatureId(null);
-    await new Promise((r) => setTimeout(r, 100));
+      setHideSignatureControls(true);
+      setSelectedSignatureId(null);
+      await new Promise((r) => setTimeout(r, 100));
 
-    const pageImages = [];
-    const originalPage = currentPage;
+      const pageImages = [];
+      const originalPage = currentPage;
 
-    for (let page = 1; page <= totalPages; page++) {
-      if (page !== currentPage) {
-        setCurrentPage(page);
-        await new Promise((r) => setTimeout(r, 800));
+      for (let page = 1; page <= totalPages; page++) {
+        if (page !== currentPage) {
+          setCurrentPage(page);
+          await new Promise((r) => setTimeout(r, 800));
+        }
+        const imageUri = await captureRef(viewShotRef, {
+          format: "png",
+          quality: 1.0,
+        });
+        const base64Data = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        pageImages.push(base64Data);
       }
-      const imageUri = await captureRef(viewShotRef, {
-        format: "png",
-        quality: 1.0,
-      });
-      const base64Data = await FileSystem.readAsStringAsync(imageUri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      pageImages.push(base64Data);
-    }
 
-    if (originalPage !== currentPage) setCurrentPage(originalPage);
+      if (originalPage !== currentPage) setCurrentPage(originalPage);
 
-    const EMU_PER_PX = 9525;
-    const widthPx = 612, heightPx = 792;
+      const EMU_PER_PX = 9525;
+      const widthPx = 612,
+        heightPx = 792;
 
-    const pagesXml = pageImages
-      .map((_, i) => {
-        const w = Math.round(widthPx * EMU_PER_PX);
-        const h = Math.round(heightPx * EMU_PER_PX);
-        return `
+      const pagesXml = pageImages
+        .map((_, i) => {
+          const w = Math.round(widthPx * EMU_PER_PX);
+          const h = Math.round(heightPx * EMU_PER_PX);
+          return `
           <w:p>
             <w:r>
               <w:drawing>
@@ -551,10 +447,10 @@ const handleFinalSubmit = async () => {
             </w:r>
           </w:p>
         `;
-      })
-      .join("\n");
+        })
+        .join("\n");
 
-    const docXml = `<?xml version="1.0" encoding="UTF-8"?>
+      const docXml = `<?xml version="1.0" encoding="UTF-8"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
             xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
             xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
@@ -565,7 +461,7 @@ const handleFinalSubmit = async () => {
   </w:body>
 </w:document>`;
 
-    const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
+      const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
@@ -573,234 +469,214 @@ const handleFinalSubmit = async () => {
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
 </Types>`;
 
-    const relsRoot = `<?xml version="1.0" encoding="UTF-8"?>
+      const relsRoot = `<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>`;
 
-    const zip = new JSZip();
-    zip.file("[Content_Types].xml", contentTypes);
-    zip.folder("_rels").file(".rels", relsRoot);
+      const zip = new JSZip();
+      zip.file("[Content_Types].xml", contentTypes);
+      zip.folder("_rels").file(".rels", relsRoot);
 
-    const word = zip.folder("word");
-    word.file("document.xml", docXml);
+      const word = zip.folder("word");
+      word.file("document.xml", docXml);
 
-    const rels = [];
-    pageImages.forEach((b64, i) => {
-      word.folder("media").file(`page${i + 1}.png`, b64, { base64: true });
-      rels.push(
-        `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/page${i + 1}.png"/>`
-      );
-    });
+      const rels = [];
+      pageImages.forEach((b64, i) => {
+        word.folder("media").file(`page${i + 1}.png`, b64, { base64: true });
+        rels.push(
+          `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/page${i + 1}.png"/>`
+        );
+      });
 
-    word.folder("_rels").file(
-      "document.xml.rels",
-      `<?xml version="1.0" encoding="UTF-8"?>
+      word.folder("_rels").file(
+        "document.xml.rels",
+        `<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 ${rels.join("\n")}
 </Relationships>`
-    );
+      );
 
-    const blob = await zip.generateAsync({ type: "base64" });
-    const docxUri = `${FileSystem.documentDirectory}${filename.replace(/\.pdf$/, "")}_signed.docx`;
-
-    await FileSystem.writeAsStringAsync(docxUri, blob, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-
-    await Sharing.shareAsync(docxUri, {
-      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      dialogTitle: "Save Word Document",
-      UTI: "org.openxmlformats.wordprocessingml.document",
-    });
-
-    ToastAndroid.show("Saved as Word", ToastAndroid.SHORT);
-
-    // ⭐⭐ FIX – Redirect after saving to Word ⭐⭐
-    await completeAndRedirect(signatures);
-    return;
-
-  } catch (error) {
-    console.error("Word conversion error:", error);
-    ToastAndroid.show(`Failed: ${error.message}`, ToastAndroid.LONG);
-  } finally {
-    setHideSignatureControls(false);
-    setIsConverting(false);
-  }
-};
-
-
-  const convertPDFToImages = async () => {
-  setShowEnhancedSaveOptions(false);
-
-  try {
-    ToastAndroid.show("Converting PDF to Images...", ToastAndroid.SHORT);
-
-    setHideSignatureControls(true);
-    setSelectedSignatureId(null);
-    await new Promise((r) => setTimeout(r, 100));
-
-    const pageImages = [];
-    const originalPage = currentPage;
-
-    for (let page = 1; page <= totalPages; page++) {
-      if (page !== currentPage) {
-        setCurrentPage(page);
-        await new Promise((r) => setTimeout(r, 800));
-      }
-
-      const imageUri = await captureRef(viewShotRef, {
-        format: "png",
-        quality: 1.0,
-      });
-
-      pageImages.push(imageUri);
-    }
-
-    if (originalPage !== currentPage) setCurrentPage(originalPage);
-
-    navigation.navigate("ImageExport", {
-      pdfPages: pageImages,
-      selectedPages: [],
-      totalPages,
-      filename,
-      signaturesApplied: signatures.length,
-    });
-
-    ToastAndroid.show("Images Ready", ToastAndroid.SHORT);
-
-    // ⭐⭐ FIX – Redirect after saving ⭐⭐
-    await completeAndRedirect(signatures);
-    return;
-
-  } catch (error) {
-    console.error("Image conversion error:", error);
-    ToastAndroid.show(`Failed: ${error.message}`, ToastAndroid.SHORT);
-  } finally {
-    setHideSignatureControls(false);
-  }
-};
-
-
-
-
-  const completeAndRedirect = async (finalSignatures) => {
-  try {
-    console.log("🔥 Completing document...");
-
-    // 1️⃣ Generate signed PDF
-    const pdfUri = await generateSignedPDF();
-    console.log("📄 Final Signed PDF URI:", pdfUri);
-
-    // 2️⃣ Send to backend with signed PDF URI
-    const result = await completeDocument(doc.id, finalSignatures, pdfUri);
-
-    console.log("🔥 Backend complete response:", result);
-
-    ToastAndroid.show("Document marked as Completed ✅", ToastAndroid.SHORT);
-
-    setTimeout(() => {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Tabs", params: { screen: "Home" } }],
-      });
-    }, 600);
-
-  } catch (err) {
-    console.error("❌ COMPLETE REDIRECT FAILED:", err);
-  }
-};
-
-
-
-
-
-  const convertPDFToZip = async () => {
-  setIsConverting(true);
-  setShowEnhancedSaveOptions(false);
-
-  try {
-    ToastAndroid.show("Converting PDF to ZIP...", ToastAndroid.SHORT);
-
-    setHideSignatureControls(true);
-    setSelectedSignatureId(null);
-    await new Promise((r) => setTimeout(r, 100));
-
-    const pageImages = [];
-    const originalPage = currentPage;
-
-    for (let page = 1; page <= totalPages; page++) {
-      if (page !== currentPage) {
-        setCurrentPage(page);
-        await new Promise((r) => setTimeout(r, 800));
-      }
-
-      const imageUri = await captureRef(viewShotRef, {
-        format: "png",
-        quality: 1.0,
-      });
-
-      const base64Data = await FileSystem.readAsStringAsync(imageUri, {
+      const blob = await zip.generateAsync({ type: "base64" });
+      const docxUri = `${FileSystem.documentDirectory}${filename.replace(/\.pdf$/, "")}_signed.docx`;
+      await FileSystem.writeAsStringAsync(docxUri, blob, {
         encoding: FileSystem.EncodingType.Base64,
       });
 
-      pageImages.push({
-        uri: imageUri,
-        base64: base64Data,
-        pageNumber: page,
+      await Sharing.shareAsync(docxUri, {
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        dialogTitle: "Save Word Document",
+        UTI: "org.openxmlformats.wordprocessingml.document",
       });
+
+      ToastAndroid.show("Saved as Word", ToastAndroid.SHORT);
+
+      await completeAndRedirect();
+
+      return;
+    } catch (error) {
+      console.error("Word conversion error:", error);
+      ToastAndroid.show(`Failed: ${error.message}`, ToastAndroid.LONG);
+    } finally {
+      setHideSignatureControls(false);
+      setIsConverting(false);
     }
+  };
 
-    if (originalPage !== currentPage) setCurrentPage(originalPage);
+  const convertPDFToImages = async () => {
+    setShowEnhancedSaveOptions(false);
 
-    const zip = new JSZip();
+    try {
+      ToastAndroid.show("Converting PDF to Images...", ToastAndroid.SHORT);
 
-    pageImages.forEach((image, index) => {
-      zip.file(`page_${index + 1}.png`, image.base64, { base64: true });
-    });
+      setHideSignatureControls(true);
+      setSelectedSignatureId(null);
+      await new Promise((r) => setTimeout(r, 100));
 
-    const readmeContent = `Signed PDF Export
-Document: ${filename}
-Total Pages: ${totalPages}
-Signatures: ${signatures.length}
-Exported: ${new Date().toLocaleString()}`;
+      const pageImages = [];
+      const originalPage = currentPage;
 
-    zip.file("README.txt", readmeContent);
+      for (let page = 1; page <= totalPages; page++) {
+        if (page !== currentPage) {
+          setCurrentPage(page);
+          await new Promise((r) => setTimeout(r, 800));
+        }
 
-    const zipBlob = await zip.generateAsync({ type: "base64" });
-    const zipUri = `${FileSystem.documentDirectory}${filename.replace(/\.pdf$/, "")}_signed.zip`;
+        const imageUri = await captureRef(viewShotRef, {
+          format: "png",
+          quality: 1.0,
+        });
 
-    await FileSystem.writeAsStringAsync(zipUri, zipBlob, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
+        pageImages.push(imageUri);
+      }
 
-    await Sharing.shareAsync(zipUri, {
-      mimeType: "application/zip",
-      dialogTitle: "Save ZIP Archive",
-      UTI: "public.zip-archive",
-    });
+      if (originalPage !== currentPage) setCurrentPage(originalPage);
 
-    ToastAndroid.show("ZIP Ready", ToastAndroid.SHORT);
+      navigation.navigate("ImageExport", {
+        pdfPages: pageImages,
+        selectedPages: [],
+        totalPages,
+        filename,
+        signaturesApplied: signatures.length,
+      });
 
-    // ⭐⭐ FIX – Redirect after saving ZIP ⭐⭐
-    await completeAndRedirect(signatures);
-    return;
+      ToastAndroid.show("Images Ready", ToastAndroid.SHORT);
 
-  } catch (error) {
-    console.error("ZIP conversion error:", error);
-    ToastAndroid.show(`Failed: ${error.message}`, ToastAndroid.LONG);
-  } finally {
-    setHideSignatureControls(false);
-    setIsConverting(false);
-  }
-};
+      await completeAndRedirect();
 
+      return;
+    } catch (error) {
+      console.error("Image conversion error:", error);
+      ToastAndroid.show(`Failed: ${error.message}`, ToastAndroid.SHORT);
+    } finally {
+      setHideSignatureControls(false);
+    }
+  };
+
+  const completeAndRedirect = async () => {
+    try {
+      const pdfUri = await generateSignedPDF();
+
+      const formatted = signatures.map((s) => ({
+        signature: s.signature,
+        page: s.page,
+        x: s.normX,
+        y: s.normY,
+      }));
+
+      const result = await completeDocument(doc.id, formatted, pdfUri);
+
+      console.log(" COMPLETED RESPONSE:", result);
+      ToastAndroid.show("Document marked as Completed ", ToastAndroid.SHORT);
+    } catch (err) {
+      console.log(" COMPLETE ERROR:", err);
+    }
+  };
+
+  const convertPDFToZip = async () => {
+    setIsConverting(true);
+    setShowEnhancedSaveOptions(false);
+
+    try {
+      ToastAndroid.show("Converting PDF to ZIP...", ToastAndroid.SHORT);
+
+      setHideSignatureControls(true);
+      setSelectedSignatureId(null);
+      await new Promise((r) => setTimeout(r, 100));
+
+      const pageImages = [];
+      const originalPage = currentPage;
+
+      for (let page = 1; page <= totalPages; page++) {
+        if (page !== currentPage) {
+          setCurrentPage(page);
+          await new Promise((r) => setTimeout(r, 800));
+        }
+
+        const imageUri = await captureRef(viewShotRef, {
+          format: "png",
+          quality: 1.0,
+        });
+
+        const base64Data = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
+        pageImages.push({
+          uri: imageUri,
+          base64: base64Data,
+          pageNumber: page,
+        });
+      }
+
+      if (originalPage !== currentPage) setCurrentPage(originalPage);
+
+      const zip = new JSZip();
+
+      pageImages.forEach((image, index) => {
+        zip.file(`page_${index + 1}.png`, image.base64, { base64: true });
+      });
+
+      const readmeContent = `Signed PDF Export
+                              Document: ${filename}
+                              Total Pages: ${totalPages}
+                              Signatures: ${signatures.length}
+                              Exported: ${new Date().toLocaleString()}`;
+
+      zip.file("README.txt", readmeContent);
+
+      const zipBlob = await zip.generateAsync({ type: "base64" });
+      const zipUri = `${FileSystem.documentDirectory}${filename.replace(/\.pdf$/, "")}_signed.zip`;
+
+      await FileSystem.writeAsStringAsync(zipUri, zipBlob, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      await Sharing.shareAsync(zipUri, {
+        mimeType: "application/zip",
+        dialogTitle: "Save ZIP Archive",
+        UTI: "public.zip-archive",
+      });
+
+      ToastAndroid.show("ZIP Ready", ToastAndroid.SHORT);
+
+      await completeAndRedirect();
+
+      return;
+    } catch (error) {
+      console.error("ZIP conversion error:", error);
+      ToastAndroid.show(`Failed: ${error.message}`, ToastAndroid.LONG);
+    } finally {
+      setHideSignatureControls(false);
+      setIsConverting(false);
+    }
+  };
 
   return (
-    <View className="flex-1 bg-white">
+    <View className="flex-1" style={{ backgroundColor: theme.background }}>
       <View className="pt-10" />
 
-      {/* Header */}
       <View className="flex-row items-center justify-between px-4">
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -811,8 +687,19 @@ Exported: ${new Date().toLocaleString()}`;
         </TouchableOpacity>
 
         <View className="items-center">
-          <Text className="text-lg font-bold text-gray-900">PDF Editor</Text>
-          <Text className="text-gray-500">
+          <Text
+  numberOfLines={1}
+  ellipsizeMode="tail"
+  className="text-lg font-bold"
+  style={{ color: theme.text }}
+>
+  {(doc?.name || "PDF Editor").length > 26
+    ? (doc?.name || "PDF Editor").slice(0, 26) + "..."
+    : (doc?.name || "PDF Editor")}
+</Text>
+
+
+          <Text style={{ color: theme.subtext }}>
             Page {safeCurrentPage} of {totalPages}
           </Text>
         </View>
@@ -824,14 +711,13 @@ Exported: ${new Date().toLocaleString()}`;
           className="w-10 h-10 rounded-full bg-green-500 items-center justify-center"
         >
           {isSaving || isConverting ? (
-            <ActivityIndicator color="#fff" /> 
+            <ActivityIndicator color="#fff" />
           ) : (
             <MaterialIcons name="check" size={22} color="#fff" />
           )}
         </TouchableOpacity>
       </View>
 
-      {/* Dots */}
       <View className="px-6 mt-4">
         <View className="flex-row items-center justify-center gap-2">
           {dots}
@@ -841,9 +727,13 @@ Exported: ${new Date().toLocaleString()}`;
         </Text>
       </View>
 
-      {/* PDF + Signatures */}
+      
+
       <View className="flex-1 mt-3 px-4">
-        <View className="flex-1 rounded-2xl bg-white shadow-lg overflow-hidden">
+        <View
+          className="flex-1 rounded-2xl overflow-hidden"
+          style={{ backgroundColor: theme.card }}
+        >
           <ViewShot
             ref={viewShotRef}
             options={{ format: "png", quality: 1.0 }}
@@ -856,7 +746,7 @@ Exported: ${new Date().toLocaleString()}`;
                 if (width !== pdfSize.width || height !== pdfSize.height) {
                   setPdfSize({ width, height });
                 }
-              }} 
+              }}
             >
               <Pdf
                 ref={pdfRef}
@@ -924,7 +814,6 @@ Exported: ${new Date().toLocaleString()}`;
         </View>
       </View>
 
-      {/* Bottom actions */}
       <View className="px-4 pb-6 pt-3">
         <View className="flex-row bg-gray-100 rounded-2xl p-3 justify-evenly">
           <TouchableOpacity
@@ -940,7 +829,6 @@ Exported: ${new Date().toLocaleString()}`;
 
           <View className="w-px bg-gray-200 mx-2" />
 
-          {/* Stamp button */}
           <TouchableOpacity
             className="items-center flex-1"
             onPress={() => setShowStamp(true)}
@@ -966,7 +854,6 @@ Exported: ${new Date().toLocaleString()}`;
         onSave={handleSaveSignature}
       />
 
-      {/* Save Options Modal */}
       <Modal
         visible={showSaveOptions}
         transparent={true}
@@ -1082,7 +969,6 @@ Exported: ${new Date().toLocaleString()}`;
         </View>
       </Modal>
 
-      {/* Filename Input Modal */}
       <Modal
         visible={showFilenameInput}
         transparent={true}
@@ -1102,7 +988,6 @@ Exported: ${new Date().toLocaleString()}`;
               className="border border-gray-300 rounded-lg p-3 mb-4 text-black"
               value={filename}
               onChangeText={(text) => {
-                // Remove emojis and special characters
                 const cleanText = text.replace(/[^\w\s.-]/g, "");
                 setFilename(cleanText);
               }}
@@ -1131,7 +1016,6 @@ Exported: ${new Date().toLocaleString()}`;
         </View>
       </Modal>
 
-      {/* Enhanced Save Options Modal */}
       <Modal
         visible={showEnhancedSaveOptions}
         transparent={true}
@@ -1147,8 +1031,7 @@ Exported: ${new Date().toLocaleString()}`;
               <Text className="text-gray-500 text-center mb-6">
                 Choose how you want to save your signed document
               </Text>
-
-              {/* Share Option */}
+              
               <TouchableOpacity
                 className="flex-row items-center py-4 border-b border-gray-100"
                 onPress={handleShare}
@@ -1163,8 +1046,6 @@ Exported: ${new Date().toLocaleString()}`;
                 </View>
                 <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
               </TouchableOpacity>
-
-              {/* Print Option */}
               <TouchableOpacity
                 className="flex-row items-center py-4 border-b border-gray-100"
                 onPress={handlePrint}
@@ -1179,8 +1060,6 @@ Exported: ${new Date().toLocaleString()}`;
                 </View>
                 <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
               </TouchableOpacity>
-
-              {/* Save to Device Option */}
               <TouchableOpacity
                 className="flex-row items-center py-4 border-b border-gray-100"
                 onPress={handleSaveWithFilename}
@@ -1197,8 +1076,6 @@ Exported: ${new Date().toLocaleString()}`;
                 </View>
                 <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
               </TouchableOpacity>
-
-              {/* Save to Word Option */}
               <TouchableOpacity
                 className="flex-row items-center py-4 border-b border-gray-100"
                 onPress={convertPDFToWord}
@@ -1215,8 +1092,6 @@ Exported: ${new Date().toLocaleString()}`;
                 </View>
                 <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
               </TouchableOpacity>
-
-              {/* Save to Image Option */}
               <TouchableOpacity
                 className="flex-row items-center py-4 border-b border-gray-100"
                 onPress={convertPDFToImages}
@@ -1235,8 +1110,6 @@ Exported: ${new Date().toLocaleString()}`;
                 </View>
                 <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
               </TouchableOpacity>
-
-              {/* Save to ZIP Option*/}
               <TouchableOpacity
                 className="flex-row items-center py-4"
                 onPress={convertPDFToZip}

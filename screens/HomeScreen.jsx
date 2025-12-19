@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef } from "react";
+import React, { useContext, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -15,9 +15,10 @@ import Navbar from "../components/Navbar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
+import { useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
+import { uploadPdfFile } from "../utils/api";
 
-
-/* UI Components */
 import DocumentRow from "../components/Home/DocumentRow";
 import DocumentStatsCard from "../components/Home/DocumentStatsCard";
 import DocumentTableHeader from "../components/Home/DocumentTableHeader";
@@ -25,9 +26,8 @@ import EmptyListMessage from "../components/Home/EmptyListMessage";
 import FABGroup from "../components/Home/FABGroup";
 import MainFAB from "../components/Home/MainFAB";
 import MiniFAB from "../components/Home/MiniFAB";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 
-
-/* Hooks */
 import useDocuments from "../hooks/useDocuments";
 import useUploadDocument from "../hooks/useUploadDocument";
 import usePermissions from "../hooks/usePermissions";
@@ -36,9 +36,6 @@ export default function HomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { darkMode, theme } = useContext(AppContext);
 
-  /* ---------------------------------------------
-     CUSTOM HOOKS
-  --------------------------------------------- */
   const {
     loading,
     filteredDocs,
@@ -53,11 +50,10 @@ export default function HomeScreen({ navigation }) {
   const { pickPdf, uploadCameraPdf } = useUploadDocument(fetchDocs);
   const { captureDocument } = usePermissions();
 
-  /* ---------------------------------------------
-     FAB ANIMATIONS
-  --------------------------------------------- */
   const animation = useRef(new Animated.Value(0)).current;
   const [fabOpen, setFabOpen] = React.useState(false);
+
+  const tabBarHeight = useBottomTabBarHeight();
 
   const toggleFab = () => {
     const toValue = fabOpen ? 0 : 1;
@@ -79,51 +75,55 @@ export default function HomeScreen({ navigation }) {
     outputRange: [0, 0.3, 1],
   });
 
+  // FAB animation distances (UI only)
   const button1Translate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -50],
+    outputRange: [0, -10],
   });
+
   const button2Translate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -100],
+    outputRange: [0, -60],
   });
+
   const button3Translate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -150],
+    outputRange: [0, -110],
   });
 
-  /* ---------------------------------------------
-     DRIVE PICKER (unchanged)
-  --------------------------------------------- */
+  // Refresh documents when Home screen comes into focus
+  useEffect(() => {
+    const unsubscribe = navigation.addListener("focus", fetchDocs);
+    return unsubscribe;
+  }, [navigation]);
+
+  // Google Drive picker
   const pickFromDrive = async () => {
-  try {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: "application/pdf",
-      copyToCacheDirectory: true, // REQUIRED for Google Drive
-    });
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/pdf",
+        copyToCacheDirectory: true,
+      });
 
-    if (result.canceled) return;
+      if (result.canceled) return;
 
-    const file = result.assets[0];
+      const file = result.assets[0];
+      let safeUri = file.uri;
 
-    // Handle Drive content:// URIs
-    let safeUri = file.uri;
-    if (file.uri.startsWith("content://")) {
-      const newPath = FileSystem.cacheDirectory + `drive_${Date.now()}.pdf`;
-      await FileSystem.copyAsync({ from: file.uri, to: newPath });
-      safeUri = newPath;
+      if (file.uri.startsWith("content://")) {
+        const newPath = FileSystem.cacheDirectory + `drive_${Date.now()}.pdf`;
+        await FileSystem.copyAsync({ from: file.uri, to: newPath });
+        safeUri = newPath;
+      }
+
+      await uploadPdfFile(safeUri, file.name);
+      ToastAndroid.show("Drive PDF Uploaded ☁️", ToastAndroid.SHORT);
+      fetchDocs();
+    } catch (err) {
+      console.log("Drive picker error:", err);
+      ToastAndroid.show("Drive Upload Failed ❌", ToastAndroid.SHORT);
     }
-
-    await uploadPdfFile(safeUri, file.name);
-
-    ToastAndroid.show("Drive PDF Uploaded ☁️", ToastAndroid.SHORT);
-    fetchDocs();
-  } catch (err) {
-    console.log("Drive picker error:", err);
-    ToastAndroid.show("Drive Upload Failed ❌", ToastAndroid.SHORT);
-  }
-};
-
+  };
 
   return (
     <View
@@ -131,7 +131,7 @@ export default function HomeScreen({ navigation }) {
       style={{
         backgroundColor: theme.background,
         paddingTop: insets.top,
-        paddingBottom: insets.bottom,
+        paddingBottom: 0,
       }}
     >
       <StatusBar
@@ -145,7 +145,6 @@ export default function HomeScreen({ navigation }) {
         onSortResults={(sorted) => setFilteredDocs(sorted)}
       />
 
-      {/* Hide Keyboard + Close FAB */}
       <TouchableWithoutFeedback
         onPress={() => {
           if (fabOpen) {
@@ -163,10 +162,22 @@ export default function HomeScreen({ navigation }) {
           {/* Stats Cards */}
           <View className="flex-row flex-wrap justify-between mt-6 mb-0 px-4 space-y-3">
             {[
-              { icon: "insert-drive-file", title: "Draft Document", count: draftCount },
+              {
+                icon: "insert-drive-file",
+                title: "Draft Document",
+                count: draftCount,
+              },
               { icon: "send", title: "Sent Document", count: sentCount },
-              { icon: "inbox", title: "Received Document", count: receivedCount },
-              { icon: "check-circle", title: "Completed Document", count: completedCount },
+              {
+                icon: "inbox",
+                title: "Received Document",
+                count: receivedCount,
+              },
+              {
+                icon: "check-circle",
+                title: "Completed Document",
+                count: completedCount,
+              },
             ].map((card, i) => (
               <DocumentStatsCard
                 key={i}
@@ -179,10 +190,10 @@ export default function HomeScreen({ navigation }) {
                     autoFilter: card.title.includes("Draft")
                       ? "Draft"
                       : card.title.includes("Sent")
-                      ? "Sent"
-                      : card.title.includes("Received")
-                      ? "Received"
-                      : "Completed",
+                        ? "Sent"
+                        : card.title.includes("Received")
+                          ? "Received"
+                          : "Completed",
                     autoTitle: card.title,
                   })
                 }
@@ -212,16 +223,22 @@ export default function HomeScreen({ navigation }) {
           <FlatList
             data={filteredDocs}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 150 }}
-            renderItem={({ item }) => <DocumentRow item={item} theme={theme} />}
+            contentContainerStyle={{ paddingBottom: 100 }}
+            renderItem={({ item }) => (
+              <DocumentRow
+                item={item}
+                theme={theme}
+                darkMode={darkMode}
+                navigation={navigation}
+              />
+            )}
             keyExtractor={(item) => item.id}
             ListEmptyComponent={<EmptyListMessage theme={theme} />}
           />
         )}
       </View>
 
-      {/* Floating Buttons */}
-      <FABGroup>
+      <FABGroup bottom={tabBarHeight}>
         <MiniFAB
           animationStyle={{
             opacity,

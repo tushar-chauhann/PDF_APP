@@ -7,7 +7,6 @@ export const API_BASE_URL = "https://docsapi.probeyservices.tech";
 
 
 const getToken = async () => {
-  console.log("🌐 Retrieving user token...");
   try {
     const user = await getUserData();
     return user?.token || null;
@@ -16,10 +15,6 @@ const getToken = async () => {
   }
 };
 
-
-/* ---------------------------------------------
-   UPLOAD DOCUMENT → status = draft
---------------------------------------------- */
 
 export const uploadDocument = async (fileUri, fileName) => {
   const token = await getToken();
@@ -115,10 +110,9 @@ export const completeDocument = async (docId, signatures, signedPdfUri) => {
     const token = await getUserData();
     const userToken = token?.token;
 
-    console.log("🔥 Completing document...");
+    console.log(" Completing document...");
     console.log("📄 Final Signed PDF URI:", signedPdfUri);
 
-    // Convert local PDF → BASE64
     const pdfBase64 = await FileSystem.readAsStringAsync(signedPdfUri, {
       encoding: FileSystem.EncodingType.Base64,
     });
@@ -131,7 +125,7 @@ export const completeDocument = async (docId, signatures, signedPdfUri) => {
     const payload = {
       docId,
       signatures,
-      signedPdfBase64: pdfBase64, // ✓ send base64
+      signedPdfBase64: pdfBase64, 
     };
 
     console.log("📤 FINAL PAYLOAD SENT TO BACKEND:", payload);
@@ -149,15 +143,11 @@ export const completeDocument = async (docId, signatures, signedPdfUri) => {
 
     return res.data;
   } catch (error) {
-    console.error("❌ completeDocument failed:", error.response?.data || error);
+    console.error(" completeDocument failed:", error.response?.data || error);
     throw error;
   }
 };
 
-
-/* ---------------------------------------------
-   (OLD) PROFILE APIS — untouched
---------------------------------------------- */
 
 export const getProfile = async () => { 
   const token = await getToken();
@@ -297,15 +287,10 @@ export const uploadPdfFile = async (fileUri, fileName) => {
     const token = await getToken();
 
     const safeName = fileName.replace(/[^\w\.-]+/g, "_");
+    console.log(" File URI:", fileUri);
+    console.log(" API URL:", `${API_BASE_URL}/api/documents/upload`);
 
-    console.log("🔵 [UPLOAD TRY] Starting Upload");
-    console.log("🔵 File URI:", fileUri);
-    console.log("🔵 Raw File Name:", fileName);
-    console.log("🔵 Safe File Name:", safeName);
-    console.log("🔵 Token:", token);
-    console.log("🔵 API URL:", `${API_BASE_URL}/api/documents/upload`);
-
-    formData = new FormData();
+    const formData = new FormData();
     formData.append("file", {
       uri: fileUri,
       name: safeName,

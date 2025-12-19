@@ -8,11 +8,15 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { API_BASE_URL } from "@env";
 import CustomAlert from "../components/CustomAlert";
+
+const { width } = Dimensions.get("window");
+const isSmallDevice = width < 370;
 
 export default function OTPScreen({ navigation, route }) {
   const { email } = route.params || {};
@@ -44,48 +48,45 @@ export default function OTPScreen({ navigation, route }) {
   };
 
   const handleVerify = async () => {
-  const otpValue = otp.join("");
+    const otpValue = otp.join("");
 
-  if (otpValue.length !== 6) {
-    return showCustomAlert("Error", "Enter 6-digit OTP");
-  }
+    if (otpValue.length !== 6) {
+      return showCustomAlert("Error", "Enter 6-digit OTP");
+    }
 
-  const isReset = route.params?.isReset;
-  const isSignup = route.params?.isSignup;
+    const isReset = route.params?.isReset;
+    const isSignup = route.params?.isSignup;
 
-  // 🔥 These must match backend routes exactly
-  const url = isSignup
-    ? `${API_BASE_URL}/api/auth/verify-signup`   // <-- Change to correct backend route
-    : `${API_BASE_URL}/api/auth/verify-reset`;   // <-- Change to correct backend route
+    const url = isSignup
+      ? `${API_BASE_URL}/api/auth/verify-signup`
+      : `${API_BASE_URL}/api/auth/verify-reset`;
 
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const res = await axios.post(url, { email, otp: otpValue });
+      const res = await axios.post(url, { email, otp: otpValue });
 
-    showCustomAlert("Success", res.data?.message || "OTP verified!", () => {
-      if (isSignup) {
-        navigation.replace("Login");
-      } else if (isReset) {
-        navigation.replace("ResetPassword", { email, otp: otpValue });
-      }
-    });
+      showCustomAlert("Success", res.data?.message || "OTP verified!", () => {
+        if (isSignup) {
+          navigation.replace("Login");
+        } else if (isReset) {
+          navigation.replace("ResetPassword", { email, otp: otpValue });
+        }
+      });
+    } catch (err) {
+      console.log("Verify error:", err);
 
-  } catch (err) {
-    console.log("Verify error:", err);
+      const backendMessage =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err?.message ||
+        "Verification failed";
 
-    const backendMessage =
-      err?.response?.data?.message ||
-      err?.response?.data?.error ||
-      err?.message ||
-      "Verification failed";
-
-    showCustomAlert("Error", backendMessage);
-  } finally {
-    setLoading(false);
-  }
-};
-
+      showCustomAlert("Error", backendMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleResend = async () => {
     if (!email) return showCustomAlert("Error", "Email not found");
@@ -204,10 +205,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 40,
   },
-  otpContainer: { flexDirection: "row", justifyContent: "center", gap: 14 },
+  otpContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: isSmallDevice ? 10 : 14,
+  },
   otpInput: {
-    width: 50,
-    height: 55,
+    width: isSmallDevice ? 42 : 50,
+    height: isSmallDevice ? 48 : 55,
     borderWidth: 1,
     borderColor: "#D1D1D6",
     borderRadius: 12,

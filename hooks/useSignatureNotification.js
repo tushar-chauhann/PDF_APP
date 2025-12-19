@@ -1,4 +1,3 @@
-// hooks/useSignatureNotification.js
 import { useState, useEffect, useRef } from "react";
 import { Animated } from "react-native";
 

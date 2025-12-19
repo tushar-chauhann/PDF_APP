@@ -1,4 +1,3 @@
-// components/SaveOptionsModal.jsx
 import React from "react";
 import { View, Text, TouchableOpacity, Modal } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -17,7 +16,7 @@ export default function SaveOptionsModal({
       transparent
       animationType="fade"
       onRequestClose={onClose}
-    >
+    > 
       <View className="flex-1 bg-black/50 justify-center items-center px-6">
         <View className="bg-white rounded-2xl w-full max-w-sm overflow-hidden">
 
@@ -29,7 +28,6 @@ export default function SaveOptionsModal({
               Choose how you want to save your signed document
             </Text>
 
-            {/* Share */}
             <TouchableOpacity
               className="flex-row items-center py-4 border-b border-gray-100"
               onPress={onShare}
@@ -45,7 +43,6 @@ export default function SaveOptionsModal({
               <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
             </TouchableOpacity>
 
-            {/* Print */}
             <TouchableOpacity
               className="flex-row items-center py-4 border-b border-gray-100"
               onPress={onPrint}
@@ -61,7 +58,6 @@ export default function SaveOptionsModal({
               <MaterialIcons name="chevron-right" size={22} color="#9ca3af" />
             </TouchableOpacity>
 
-            {/* Save With Filename */}
             <TouchableOpacity
               className="flex-row items-center py-4"
               onPress={onSaveWithFilename}

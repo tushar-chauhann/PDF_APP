@@ -25,7 +25,6 @@ export default function ResetPasswordScreen({ navigation, route }) {
   const [alertMessage, setAlertMessage] = useState("");
   const [alertConfirm, setAlertConfirm] = useState(() => {});
 
-  // 👇 email comes from previous screen (after OTP verification)
   const email = route.params?.email;
   const otp = route.params?.otp;
 
@@ -37,45 +36,42 @@ export default function ResetPasswordScreen({ navigation, route }) {
   };
 
   const handleResetPassword = async () => {
-  if (!newPassword || !confirmPassword) {
-    return showCustomAlert("Error", "Please fill in all fields");
-  }
+    if (!newPassword || !confirmPassword) {
+      return showCustomAlert("Error", "Please fill in all fields");
+    }
 
-  if (newPassword !== confirmPassword) {
-    return showCustomAlert("Error", "Passwords do not match");
-  }
+    if (newPassword !== confirmPassword) {
+      return showCustomAlert("Error", "Passwords do not match");
+    }
 
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const res = await axios.post(`${API_BASE_URL}/api/auth/reset-password`, {
-      email,
-      otp,
-      newPassword,
-    });
+      const res = await axios.post(`${API_BASE_URL}/api/auth/reset-password`, {
+        email,
+        otp,
+        newPassword,
+      });
 
-    const backendMessage =
-      res.data?.message || "Password reset successful";
+      const backendMessage = res.data?.message || "Password reset successful";
 
-    showCustomAlert("Success", backendMessage, () => {
-      navigation.replace("Login");
-    });
+      showCustomAlert("Success", backendMessage, () => {
+        navigation.replace("Login");
+      });
+    } catch (error) {
+      console.error("Reset Password Error:", error);
 
-  } catch (error) {
-    console.error("Reset Password Error:", error);
+      const backendMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "Something went wrong";
 
-    const backendMessage =
-      error?.response?.data?.message ||
-      error?.response?.data?.error ||
-      error?.message ||
-      "Something went wrong";
-
-    showCustomAlert("Error", backendMessage);
-  } finally {
-    setLoading(false);
-  }
-};
-
+      showCustomAlert("Error", backendMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <>

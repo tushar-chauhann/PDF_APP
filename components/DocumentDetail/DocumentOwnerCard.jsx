@@ -7,7 +7,7 @@ export default function DocumentOwnerCard({ uploaderName }) {
     <View
       className="w-full bg-white rounded-xl px-3 py-3 mb-4"
       style={{ borderColor: "#E8E8EE", borderWidth: 1 }}
-    >
+    > 
       <View className="flex-row items-center">
         <Image
           source={{ uri: "https://i.pravatar.cc/200" }}

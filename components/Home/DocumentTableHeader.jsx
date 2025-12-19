@@ -9,7 +9,7 @@ export default function DocumentTableHeader({ theme }) {
         backgroundColor: theme.card,
         borderColor: theme.border,
       }}
-    >
+    > 
       <View style={{ flex: 2, justifyContent: "center" }}>
         <Text
           style={{

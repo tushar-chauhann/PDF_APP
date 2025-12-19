@@ -5,9 +5,7 @@ export default function useStampEngine(
   subject,
   author,
   signedBy,
-  stampStyle,
   color,
-  uploadedStamps,
   setUploadedStamps,
   stampHistory,
   setStampHistory,
@@ -183,7 +181,7 @@ export default function useStampEngine(
   };
 
   const renderHistoryStampPreview = (item, scale = 0.3) => {
-    return renderNormalStamp(); // Keeping behavior original (simplified preview)
+    return renderNormalStamp();
   };
 
   const loadStampHistory = () => {
@@ -246,10 +244,11 @@ export default function useStampEngine(
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsEditing: true,
       quality: 1,
     });
+
     if (!result.canceled) {
       const newStamp = {
         id: Date.now().toString(),

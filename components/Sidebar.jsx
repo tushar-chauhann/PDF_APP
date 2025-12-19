@@ -6,7 +6,6 @@ import {
   View,
   Text,
   Pressable,
-  Alert,
   Linking,
   Share,
   ScrollView,
@@ -24,7 +23,7 @@ const PANEL_W = width * 0.8;
 
 export default function Sidebar({ open, onClose }) {
   const slide = useRef(new Animated.Value(-PANEL_W)).current;
-  const { darkMode, setDarkMode } = useContext(AppContext);
+  const { darkMode } = useContext(AppContext);
   const [about, setAbout] = useState(false);
 
   const [alertVisible, setAlertVisible] = useState(false);
@@ -61,9 +60,12 @@ export default function Sidebar({ open, onClose }) {
   };
 
   const handleAllDocumentsPress = () => {
-    onClose();
-    navigation.navigate("Files");
-  };
+  onClose();
+  navigation.navigate("Tabs", {
+    screen: "Documents",
+  });
+};
+
 
   const handlePremiumPress = () => {
     showCustomAlert(
@@ -78,7 +80,7 @@ export default function Sidebar({ open, onClose }) {
       const playStoreUrl =
         "https://play.google.com/store/apps/details?id=com.yourapp.pdfreader";
       await Linking.openURL(playStoreUrl);
-    } catch (error) {
+    } catch {
       showCustomAlert("Error", "Could not open Play Store");
     }
   };
@@ -90,13 +92,9 @@ export default function Sidebar({ open, onClose }) {
           "Check out this amazing PDF Reader app! Download it from Play Store.",
         title: "PDFReader App",
       });
-    } catch (error) {
-      showCustomAlert("Error", "Could not open Play Store");
+    } catch {
+      showCustomAlert("Error", "Could not share app");
     }
-  };
-
-  const handleAboutPress = () => {
-    setAbout(true);
   };
 
   const handlePrivacyPolicyPress = () => {
@@ -107,30 +105,29 @@ export default function Sidebar({ open, onClose }) {
   if (!open) return null;
 
   return (
-    // <SafeAreaView className="absolute inset-0 z-50 flex-row bg-transparent">
     <SafeAreaView className="absolute inset-0 z-[999999] flex-row bg-transparent">
       <Animated.View
         style={{ transform: [{ translateX: slide }], width: PANEL_W }}
-        className="bg-[#2F364F] px-5 py-16"
+        className="bg-[#2F364F]"
       >
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-        >
-          {/* Header */}
-          <View className="mb-12 items-start">
-            <MaterialIcons name="picture-as-pdf" size={90} color="#fff" />
-            <Text className="text-white text-5xl font-bold mt-2">PDF</Text>
-          </View>
+        {/* TOP SECTION */}
+        <View className="px-5 pt-6 pb-6">
+          <MaterialIcons name="picture-as-pdf" size={90} color="#fff" />
+          <Text className="text-white text-5xl font-bold mt-2">PDF</Text>
 
+          {/* ❌ Cross icon — GUARANTEED niche */}
           <TouchableOpacity
             onPress={onClose}
-            className="absolute right-4 top-6 z-50 p-2 rounded-full bg-gray-200"
+            className="absolute right-4 top-6 p-2 rounded-full bg-gray-200"
           >
             <MaterialIcons name="close" size={24} color="#8E8E93" />
           </TouchableOpacity>
+        </View>
 
-          {/* All Documents */}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
+        >
           <TouchableOpacity
             className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
             onPress={handleAllDocumentsPress}
@@ -156,7 +153,6 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* 🕒 History */}
           <TouchableOpacity
             className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
             onPress={() => {
@@ -171,7 +167,6 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* Premium */}
           <TouchableOpacity
             className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
             onPress={handlePremiumPress}
@@ -183,7 +178,6 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* Rate App */}
           <TouchableOpacity
             className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
             onPress={handleRatePress}
@@ -195,7 +189,6 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* Share App */}
           <TouchableOpacity
             className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
             onPress={handleSharePress}
@@ -207,10 +200,9 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* About */}
           <TouchableOpacity
             className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={handleAboutPress}
+            onPress={() => setAbout(true)}
           >
             <MaterialIcons name="info" size={20} color="#2F364F" />
             <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
@@ -219,9 +211,8 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* Privacy Policy */}
           <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5"
+            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-2"
             onPress={handlePrivacyPolicyPress}
           >
             <MaterialIcons name="privacy-tip" size={20} color="#2F364F" />
@@ -231,11 +222,11 @@ export default function Sidebar({ open, onClose }) {
             <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
           </TouchableOpacity>
 
-          {/* Logout Button */}
-          <View className="flex-1 justify-end mb-10">
+          {/* ✅ Logout SAME WIDTH as others */}
+          <View style={{ marginBottom: 100 }}>
             <TouchableOpacity
               onPress={handleLogout}
-              className="items-center justify-center border border-white rounded-full py-3 mx-4 mt-20"
+              className="items-center justify-center border border-white rounded-full py-3 mx-3 mt-2"
               activeOpacity={0.8}
             >
               <Text className="text-white text-base font-semibold">
@@ -246,12 +237,10 @@ export default function Sidebar({ open, onClose }) {
         </ScrollView>
       </Animated.View>
 
-      {/* Overlay */}
       <Pressable className="flex-1 bg-black/40" onPress={onClose} />
 
-      {/* About Modal */}
       <AboutModal visible={about} onClose={() => setAbout(false)} />
-      {/* Custom Alert */}
+
       <CustomAlert
         visible={alertVisible}
         title={alertTitle}

@@ -7,7 +7,6 @@ import {
   TextInput,
   ScrollView,
   StatusBar,
-  Alert,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import Navbar from "../components/Navbar";
@@ -65,19 +64,16 @@ const ProfileScreen = ({ navigation }) => {
     loadUserProfile();
   }, []);
 
-  // Set fields from profile
   useEffect(() => {
-    if (profile) {
-      setName(profile.name || "");
+    if (profile?.name && name === "") {
+      setName(profile.name);
+    }
 
-      // Only set URL if backend has a photo
-      if (profile.photo) {
-        setPhoto(`${API_BASE_URL.replace(/\/$/, "")}${profile.photo}`);
-      }
+    if (profile?.photo) {
+      setPhoto(`${API_BASE_URL.replace(/\/$/, "")}${profile.photo}`);
     }
   }, [profile]);
 
-  // Pick a new photo
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -86,7 +82,7 @@ const ProfileScreen = ({ navigation }) => {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"], // ✅ NEW NON-DEPRECATED SYNTAX
+      mediaTypes: ["images"],
       quality: 0.7,
       allowsEditing: true,
     });
@@ -97,7 +93,6 @@ const ProfileScreen = ({ navigation }) => {
     }
   };
 
-  // Save Profile
   const saveHandler = async () => {
     dispatch(updateProfileRequest());
 
@@ -117,20 +112,19 @@ const ProfileScreen = ({ navigation }) => {
     <View
       style={{
         flex: 1,
-        backgroundColor: theme.background,
+        backgroundColor: darkMode ? theme.background : "#F2F2F7",
         paddingTop: insets.top,
-        paddingBottom: insets.bottom, 
+        paddingBottom: insets.bottom,
       }}
     >
       <StatusBar
-        barStyle={darkMode ? "light-content" : "dark-content"} 
+        barStyle={darkMode ? "light-content" : "dark-content"}
         backgroundColor={theme.background}
       />
 
-      <Navbar title="Profile" onBack={() => navigation.goBack()} />
+      <Navbar title="Profile" hideSearchAndFilter={true} />
 
       <ScrollView style={{ paddingHorizontal: 20, paddingTop: 20 }}>
-        {/* Profile Image */}
         <View style={{ alignItems: "center", marginTop: 20 }}>
           <View style={{ position: "relative" }}>
             <TouchableOpacity onPress={pickPhoto}>
@@ -153,7 +147,6 @@ const ProfileScreen = ({ navigation }) => {
               )}
             </TouchableOpacity>
 
-            {/* Camera Icon */}
             <TouchableOpacity
               onPress={pickPhoto}
               style={{
@@ -177,7 +170,6 @@ const ProfileScreen = ({ navigation }) => {
           </View>
         </View>
 
-        {/* Form */}
         <View style={{ marginTop: 40 }}>
           <Text style={{ color: theme.text, marginBottom: 6 }}>Name</Text>
           <TextInput

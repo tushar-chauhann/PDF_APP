@@ -31,9 +31,7 @@ export default function StampModal({ visible, onClose, onSave }) {
     { key: "custom", label: "Custom" },
   ];
 
-  // Extracted logic hook
   const {
-    getTextSize,
     renderCircularStamp,
     renderNormalStamp,
     renderHistoryStampPreview,
@@ -150,7 +148,6 @@ export default function StampModal({ visible, onClose, onSave }) {
     <Modal visible={visible} animationType="slide" transparent>
       <View className="flex-1 bg-black/50 justify-end">
         <View className="w-full h-[85%] bg-white rounded-t-2xl overflow-hidden">
-          {/* Header */}
           <View className="flex-row justify-between items-center px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
             <Text className="text-lg font-bold text-black">Stamp Manager</Text>
             <TouchableOpacity onPress={onClose} className="p-1">
@@ -158,7 +155,6 @@ export default function StampModal({ visible, onClose, onSave }) {
             </TouchableOpacity>
           </View>
 
-          {/* Tabs */}
           <View className="flex-row bg-gray-50">
             {[
               { key: "stamp", label: "Create" },
@@ -186,7 +182,6 @@ export default function StampModal({ visible, onClose, onSave }) {
             ))}
           </View>
 
-          {/* Content */}
           <ScrollView
             className="flex-1 px-4"
             contentContainerStyle={{ paddingBottom: 80 }}
@@ -242,7 +237,6 @@ export default function StampModal({ visible, onClose, onSave }) {
             )}
           </ScrollView>
 
-          {/* Footer */}
           <View className="flex-row justify-between px-4 py-3 border-t border-gray-200 bg-white absolute bottom-0 left-0 right-0">
             {tab !== "history" && (
               <TouchableOpacity

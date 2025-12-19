@@ -12,3 +12,7 @@
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # Add any project specific keep options here:
+-keep class expo.modules.** { *; }
+-keep class expo.modules.imagepicker.** { *; }
+-keep class expo.modules.filesystem.** { *; }
+-keep class com.facebook.react.bridge.** { *; }

@@ -4,7 +4,6 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { MaterialIcons } from "@expo/vector-icons";
 
-// Screens
 import PDFEditScreen from "../screens/PDFEditScreen";
 import ImageExportScreen from "../screens/ImageExportScreen";
 import PageSelectionScreen from "../screens/PageSelectionScreen";
@@ -22,25 +21,16 @@ import ForgotPasswordScreen from "../auth/ForgotPasswordScreen";
 import ResetPasswordScreen from "../auth/ResetPasswordScreen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ProfileScreen from "../screens/ProfileScreen";
-// import EditProfileScreen from "../screens/EditProfileScreen";
 import SendPDFScreen from "../screens/SendPDFScreen";
 import DocumentDetailScreen from "../screens/DocumentDetailScreen";
 import NotificationScreen from "../screens/NotificationScreen";
+import SplashScreen from "../screens/SplashScreen"; 
 
-
-
-// import PNG icons
 import homeIcon from "../assets/home.png";
 import documentIcon from "../assets/document.png";
-import requestIcon from "../assets/request.png";
-import templateIcon from "../assets/template.png";
-
-// import DashboardScreen from "../screens/DashboardScreen";
-
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-// ✅ Bottom Tabs with Apple-style design
 function TabNavigator() {
   const insets = useSafeAreaInsets();
 
@@ -49,15 +39,15 @@ function TabNavigator() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: "#FFFFFF", // Active: Pure white
-        tabBarInactiveTintColor: "#9BA3B5", // Inactive: soft gray
+        tabBarActiveTintColor: "#FFFFFF",
+        tabBarInactiveTintColor: "#9BA3B5",
         tabBarStyle: {
           position: "absolute",
           bottom: insets.bottom + 10,
           left: 20,
           right: 20,
           height: 70,
-          backgroundColor: "#2F364F", // Deep navy blue
+          backgroundColor: "#2F364F",
           borderRadius: 40,
           borderTopWidth: 0,
           elevation: 12,
@@ -111,23 +101,7 @@ function TabNavigator() {
         }}
       />
 
-      <Tab.Screen
-        name="Requests"
-        component={StarredScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <Image
-              source={requestIcon}
-              style={{
-                width: 22,
-                height: 22,
-                tintColor: focused ? "#FFFFFF" : "#9BA3B5",
-              }}
-              resizeMode="contain"
-            />
-          ),
-        }}
-      />
+      
 
       <Tab.Screen
         name="Notifications"
@@ -158,7 +132,8 @@ function TabNavigator() {
 
 export default function AppNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
+      <Stack.Screen name="Splash" component={SplashScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />
       <Stack.Screen name="OTP" component={OTPScreen} />

@@ -1,7 +1,9 @@
-// components/PDFViewerHeader.jsx
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useContext } from "react";
+import { AppContext } from "../../context/AppContext";
+
 
 export default function PDFViewerHeader({
   navigation,
@@ -10,6 +12,8 @@ export default function PDFViewerHeader({
   totalPages,
   localPdf,
 }) {
+  const { theme } = useContext(AppContext);
+
   return (
     <View>
       <View className="pt-10" />
@@ -24,9 +28,17 @@ export default function PDFViewerHeader({
         </TouchableOpacity>
 
         <View className="items-center">
-          <Text className="text-lg font-bold text-gray-900">
-            {doc.fileName || "PDF Viewer"}
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            className="text-lg font-bold"
+            style={{ color: theme.text, maxWidth: 220 }}
+          >
+            {(doc?.name || "PDF Viewer").length > 26
+              ? doc.name.slice(0, 26) + "..."
+              : doc?.name || "PDF Viewer"}
           </Text>
+
           <Text className="text-gray-500">
             Page {safeCurrentPage} of {totalPages}
           </Text>
@@ -37,8 +49,6 @@ export default function PDFViewerHeader({
             navigation.navigate("PDFEdit", {
               doc: doc,
               fileUrl: localPdf,
-              onSigned: (signatures) =>
-                completeDocument(doc.id, signatures),
             });
           }}
           className="w-10 h-10 rounded-full bg-blue-600 items-center justify-center"

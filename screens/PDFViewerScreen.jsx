@@ -2,19 +2,16 @@ import { useState, useEffect, useMemo, useContext } from "react";
 import {
   View,
   Text,
-  TouchableOpacity,
   ToastAndroid,
-  ActivityIndicator,
-  Modal,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
-import axios from "axios";
-import { API_BASE_URL } from "@env";
+// import axios from "axios";
+// import { API_BASE_URL } from "@env";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import Pdf from "react-native-pdf";
 import { AppContext } from "../context/AppContext";
-import { getToken } from "../utils/api"; // ✅ added
+// import { getToken } from "../utils/api"; 
 import { completeDocument } from "../utils/api";
 
 // NEW extracted components
@@ -29,7 +26,7 @@ import CustomAlert from "../components/CustomAlert";
 
 export default function PDFViewerScreen({ navigation, route }) {
   const { doc } = route.params;
-  const { starred, setStarred } = useContext(AppContext);
+  const { starred, setStarred, theme } = useContext(AppContext);
   const isStarred = !!(doc?.id && starred?.[doc.id]);
 
   const pdfUrl =
@@ -170,33 +167,33 @@ export default function PDFViewerScreen({ navigation, route }) {
     [currentPage, totalPages]
   );
 
-  const handleCompleteDocument = async (signatureData) => {
-    try {
-      const user = await getUserData();
-      const token = user?.token;
+  // const handleCompleteDocument = async (signatureData) => {
+  //   try {
+  //     const user = await getUserData();
+  //     const token = user?.token;
 
-      await axios.post(
-        `${API_BASE_URL}/api/documents/save-signed`,
-        {
-          docId: doc.id,
-          signatures: signatureData,
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+  //     await axios.post(
+  //       `${API_BASE_URL}/api/documents/save-signed`,
+  //       {
+  //         docId: doc.id,
+  //         signatures: signatureData,
+  //       },
+  //       {
+  //         headers: {
+  //           "Content-Type": "application/json",
+  //           Authorization: `Bearer ${token}`,
+  //         },
+  //       }
+  //     );
 
-      showCustomAlert("Success", "Document signed & completed", () => {
-        navigation.goBack();
-      });
-    } catch (err) {
-      showCustomAlert("Error", "Error completing document");
-      console.log("Complete document error:", err);
-    }
-  };
+  //     showCustomAlert("Success", "Document signed & completed", () => {
+  //       navigation.goBack();
+  //     });
+  //   } catch (err) {
+  //     showCustomAlert("Error", "Error completing document");
+  //     console.log("Complete document error:", err);
+  //   }
+  // };
 
   if (!pdfUrl) {
     return (
@@ -210,8 +207,7 @@ export default function PDFViewerScreen({ navigation, route }) {
   }
 
   return (
-    <View className="flex-1 bg-white">
-      {/* Header (extracted) */}
+    <View className="flex-1" style={{ backgroundColor: theme.background }}>
       <PDFViewerHeader
         navigation={navigation}
         doc={doc}
@@ -220,12 +216,13 @@ export default function PDFViewerScreen({ navigation, route }) {
         localPdf={localPdf}
       />
 
-      {/* Loading overlay (extracted) */}
       {isLoading && <LoadingOverlay />}
 
-      {/* PDF Viewer area */}
       <View className="flex-1 mt-3 px-4">
-        <View className="flex-1 rounded-2xl bg-white shadow-lg overflow-hidden relative">
+        <View
+          className="flex-1 rounded-2xl overflow-hidden relative"
+          style={{ backgroundColor: theme.card }}
+        >
           <View className="flex-1">
             {!pdfError && localPdf ? (
               <Pdf
@@ -256,7 +253,6 @@ export default function PDFViewerScreen({ navigation, route }) {
               />
             ) : (
               !isLoading && (
-                // Error UI (extracted)
                 <PDFErrorRetry
                   onRetry={() => {
                     setPdfError(false);
@@ -267,19 +263,16 @@ export default function PDFViewerScreen({ navigation, route }) {
             )}
           </View>
 
-          {/* Star overlay (extracted) */}
           <StarToggleButton isStarred={isStarred} toggleStar={toggleStar} />
         </View>
       </View>
 
-      {/* Page Indicator (extracted) */}
       <PDFPageDots
         dots={dots}
         safeCurrentPage={safeCurrentPage}
         totalPages={totalPages}
       />
 
-      {/* Save Confirmation Modal (extracted) */}
       <SavePDFConfirmationModal
         visible={showSaveModal}
         setVisible={setShowSaveModal}

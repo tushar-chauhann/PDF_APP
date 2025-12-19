@@ -11,9 +11,16 @@ export default function HistoryScreen({ navigation }) {
   const { docs, darkMode, theme } = useContext(AppContext);
   const [filteredDocs, setFilteredDocs] = useState([]);
 
+  const getDocTitle = (item) => {
+  const name = item?.fileName || item?.name || "Untitled Document";
+  return name.length > 42 ? name.slice(0, 42) + "..." : name;
+};
+
+
   const historyData = useMemo(() => {
     return [...docs].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
   }, [docs]);
+
 
   useEffect(() => {
     setFilteredDocs(historyData);
@@ -40,7 +47,14 @@ export default function HistoryScreen({ navigation }) {
   const iconColor = darkMode ? theme.icon : "#C6C6C8";
 
   return (
-    <View className="flex-1" style={{ backgroundColor, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <View
+      className="flex-1"
+      style={{
+        backgroundColor,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+      }}
+    >
       <Navbar
         title="History"
         onSearchResults={(results) => setFilteredDocs(results)}
@@ -50,7 +64,10 @@ export default function HistoryScreen({ navigation }) {
       <FlatList
         data={filteredDocs}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: 16 }} 
+        contentContainerStyle={{
+          padding: 16,
+          paddingBottom: insets.bottom + 80,
+        }}
         renderItem={({ item }) => (
           <TouchableOpacity
             className="mb-3 p-4 rounded-2xl flex-row items-center"
@@ -59,7 +76,7 @@ export default function HistoryScreen({ navigation }) {
               borderColor,
               borderWidth: 1,
               shadowColor: "#000",
-              shadowOffset: { width: 0, height: 1 }, 
+              shadowOffset: { width: 0, height: 1 },
               shadowOpacity: 0.1,
               shadowRadius: 3,
               elevation: 2,
@@ -85,7 +102,8 @@ export default function HistoryScreen({ navigation }) {
                 numberOfLines={1}
                 style={{ color: titleColor }}
               >
-                {item.name}
+                  {getDocTitle(item)}
+
               </Text>
               <Text className="text-sm mt-1" style={{ color: subTextColor }}>
                 {formatDate(item.addedAt)} •{" "}

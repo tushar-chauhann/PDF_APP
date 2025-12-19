@@ -31,7 +31,6 @@ export default function StampCreateTab({
 }) {
   return (
     <View>
-      {/* Subject */}
       <Text className="mt-3 mb-1 font-semibold text-black">
         Your Company Name
       </Text>
@@ -46,7 +45,6 @@ export default function StampCreateTab({
         className="border border-gray-300 rounded-lg px-3 py-2 text-black"
       />
 
-      {/* Author */}
       <Text className="mt-3 mb-1 font-semibold text-black">
         Authorised Signatory
       </Text>
@@ -61,7 +59,6 @@ export default function StampCreateTab({
         className="border border-gray-300 rounded-lg px-3 py-2 text-black"
       />
 
-      {/* Signed By */}
       {stampStyle !== "circle" && (
         <>
           <Text className="mt-3 mb-1 font-semibold text-black">
@@ -81,7 +78,6 @@ export default function StampCreateTab({
         </>
       )}
 
-      {/* Date & Time */}
       {stampStyle !== "circle" && (
         <>
           <Text className="mt-3 mb-1 font-semibold text-black">
@@ -142,7 +138,6 @@ export default function StampCreateTab({
         </>
       )}
 
-      {/* Stamp Style */}
       <Text className="mt-3 mb-1 font-semibold text-black">Stamp Style</Text>
       <View className="flex-row space-x-3 mb-3">
         <TouchableOpacity
@@ -205,7 +200,6 @@ export default function StampCreateTab({
         ))}
       </View>
 
-      {/* Preview */}
       <Text className="mt-4 font-semibold text-black">Preview</Text>
       <View className="mt-2 items-center justify-center bg-gray-50 rounded-xl p-4">
         {stampStyle === "circle"

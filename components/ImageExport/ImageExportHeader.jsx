@@ -1,4 +1,3 @@
-// components/ImageExportHeader.jsx
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -28,7 +27,7 @@ export default function ImageExportHeader({
             {exportType === "long"
               ? "Export as long image"
               : "Export as images page by page"}
-          </Text>
+          </Text> 
           <MaterialIcons
             name={showDropdown ? "keyboard-arrow-up" : "keyboard-arrow-down"}
             size={24}

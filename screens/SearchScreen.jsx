@@ -44,7 +44,6 @@ export default function SearchScreen({ navigation }) {
             placeholderTextColor="#8E8E93"
             value={q}
             onChangeText={(text) => {
-              // Remove emojis and special characters
               const cleanText = text.replace(/[^\w\s.-]/g, "");
               setQ(cleanText);
             }}

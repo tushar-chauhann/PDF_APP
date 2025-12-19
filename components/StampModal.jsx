@@ -7,12 +7,9 @@ import {
   TextInput,
   ScrollView,
   Image,
-  Alert,
 } from "react-native";
 import { MaterialIcons, Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import CustomAlert from "./CustomAlert";
-
 
 export default function StampModal({ visible, onClose, onSave }) {
   const [tab, setTab] = useState("stamp");
@@ -75,7 +72,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
 
     return (
       <View className="items-center justify-center w-[200px] h-[200px]">
-        {/* Outer circle */}
         <View
           style={{
             position: "absolute",
@@ -89,7 +85,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
           }}
         />
 
-        {/* Inner circle */}
         <View
           style={{
             position: "absolute",
@@ -103,7 +98,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
           }}
         />
 
-        {/* Company text arranged around circle */}
         {companyChars.map((char, index) => {
           const starGapAngle = 0.7;
           const availableAngle = 2 * Math.PI - starGapAngle;
@@ -136,7 +130,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
           );
         })}
 
-        {/* Center author text */}
         <View className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 items-center">
           <Text
             className="text-center font-semibold"
@@ -146,7 +139,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
           </Text>
         </View>
 
-        {/* Star at bottom */}
         <Text
           style={{
             position: "absolute",
@@ -173,7 +165,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
 
     return (
       <View className="items-center">
-        {/* Main stamp container */}
         <View
           style={{
             borderWidth: 2,
@@ -186,7 +177,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             position: "relative",
           }}
         >
-          {/* Company name */}
           <Text
             style={{
               color: color,
@@ -202,7 +192,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             {companyName}
           </Text>
 
-          {/* Authorised Signatory */}
           <Text
             style={{
               color: color,
@@ -218,7 +207,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
           </Text>
         </View>
 
-        {/* Date/Time and Signed By (only for normal stamp) */}
         <View className="flex-row justify-between items-end w-[280px] mt-1 px-1">
           {dateTimeOption !== "none" && (
             <Text style={{ color, fontSize: 10, fontWeight: "500" }}>
@@ -296,7 +284,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             }}
           />
 
-          {/* Top text on top arc */}
           {topText.split("").map((char, index) => {
             const totalChars = topText.length;
             const startAngle = -Math.PI * 0.7;
@@ -328,7 +315,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             );
           })}
 
-          {/* Bottom text on bottom arc */}
           {bottomText.split("").map((char, index) => {
             const totalChars = bottomText.length;
             const startAngle = Math.PI * 0.3;
@@ -360,7 +346,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             );
           })}
 
-          {/* Center author text */}
           <View
             style={{
               position: "absolute",
@@ -385,7 +370,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
               {authorName}
             </Text>
           </View>
-          {/* Star at bottom */}
           <Text
             style={{
               position: "absolute",
@@ -402,7 +386,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
         </View>
       );
     } else {
-      // Normal stamp preview
       const companyName = item.subject || "YOUR COMPANY NAME HERE";
       const authorName = item.author || "Authorised Signatory";
       const companyFontSize = getTextSize(companyName, 25, 14) * scale;
@@ -462,30 +445,27 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
   }, []);
 
   const loadStampHistory = () => {
-    const savedHistory = []; // Replace with actual storage loading
+    const savedHistory = []; 
     setStampHistory(savedHistory);
   };
 
   const saveToHistory = (stampData) => {
-    // Create a unique identifier for the stamp based on its properties
     const getStampKey = (stamp) => {
       if (stamp.type === "stamp") {
         return `${stamp.type}-${stamp.subject}-${stamp.author}-${stamp.color}-${stamp.stampStyle}`;
       } else if (stamp.type === "image") {
         return `${stamp.type}-${stamp.uri}`;
       }
-      return `${stamp.type}-${Date.now()}`; // fallback
+      return `${stamp.type}-${Date.now()}`; 
     };
 
     const newStampKey = getStampKey(stampData);
 
-    // Check if a stamp with the same properties already exists
     const isDuplicate = stampHistory.some((existingStamp) => {
       const existingStampKey = getStampKey(existingStamp);
       return existingStampKey === newStampKey;
     });
 
-    // If it's a duplicate, don't save it again
     if (isDuplicate) {
       return;
     }
@@ -559,9 +539,7 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
   };
 
   const handleDateInput = (text) => {
-    // If text is shorter than current value, user is deleting - handle specially
     if (text.length < customDateText.length) {
-      // If the last character is a slash, remove both the slash and the preceding digit
       if (
         customDateText.endsWith("/") &&
         text.length === customDateText.length - 1
@@ -571,7 +549,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
         return;
       }
 
-      // Regular deletion - just remove non-digits and reformat
       const cleanText = text.replace(/\D/g, "");
       let formatted = cleanText;
 
@@ -592,24 +569,19 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
       return;
     }
 
-    // Original logic for typing/adding characters
     const numericOnly = text.replace(/\D/g, "");
     let formatted = numericOnly;
 
-    // Validate month (1-12) when we have 2 digits
     if (numericOnly.length === 2) {
       const month = parseInt(numericOnly);
       if (month < 1 || month > 12) {
-        // Invalid month, don't update
         return;
       }
     }
 
-    // Validate day (1-31) when we have 4 digits (after MM/DD)
     if (numericOnly.length === 4) {
       const day = parseInt(numericOnly.slice(2, 4));
       if (day < 1 || day > 31) {
-        // Invalid day, don't update
         return;
       }
     }
@@ -633,19 +605,14 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
   };
 
   const handleTimeInput = (text) => {
-    // Handle backspace/delete
     if (text.length < customTime.length) {
-      // Allow backspace to work properly through all formatting stages
       let currentText = text;
 
-      // If we're deleting from a fully formatted time, convert back to numeric format
       if (customTime.includes(" ") && text.length <= customTime.length - 4) {
-        // Remove AM/PM and convert back to 24-hour format if needed
         const timePart = customTime.split(" ")[0];
         const [hours, minutes] = timePart.split(":");
         let hourNum = parseInt(hours);
 
-        // Convert 12-hour back to 24-hour if we had AM/PM
         if (customTime.includes("PM") && hourNum !== 12) {
           hourNum += 12;
         } else if (customTime.includes("AM") && hourNum === 12) {
@@ -660,31 +627,26 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
       return;
     }
 
-    // Handle input - allow numbers and A/P/a/p/M/m (for AM/PM)
     const cleanText = text.replace(/[^0-9APMapm]/g, "");
 
-    // Check if user is trying to type AM/PM
     const hasAmPm = /[APMapm]/.test(cleanText);
 
     if (hasAmPm) {
-      // User typed A, P, AM, PM, etc. - complete the time formatting
       const numbersOnly = cleanText.replace(/[^0-9]/g, "");
 
       if (numbersOnly.length === 4) {
         const hour = parseInt(numbersOnly.slice(0, 2));
         const minute = numbersOnly.slice(2, 4);
 
-        if (hour > 23) return; // Invalid hour
-        if (minute > 59) return; // Invalid minute
+        if (hour > 23) return; 
+        if (minute > 59) return; 
 
-        // Determine AM/PM based on what user typed or hour value
         let ampm = "AM";
         if (cleanText.includes("P") || cleanText.includes("p")) {
           ampm = "PM";
         } else if (cleanText.includes("A") || cleanText.includes("a")) {
           ampm = "AM";
         } else {
-          // Auto-detect based on hour
           ampm = hour >= 12 ? "PM" : "AM";
         }
 
@@ -696,15 +658,12 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
       return;
     }
 
-    // Regular numeric input
     const numericOnly = cleanText;
 
-    // Limit to 4 digits (HHMM)
     if (numericOnly.length > 4) return;
 
     let formatted = numericOnly;
 
-    // Format as user types
     if (numericOnly.length >= 1) {
       if (numericOnly.length === 1) {
         formatted = numericOnly;
@@ -723,10 +682,8 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
         if (hour > 23) return;
         if (minute > 59) return;
 
-        // Show HH:MM format but don't add AM/PM yet
         formatted = numericOnly.slice(0, 2) + ":" + minute;
 
-        // Auto-add AM/PM based on hour
         const ampm = hour >= 12 ? "PM" : "AM";
         const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
         formatted =
@@ -739,12 +696,13 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: undefined, // Remove aspect ratio constraint for free-form cropping
-      quality: 1,
-      allowsMultipleSelection: false,
-    });
+  mediaTypes: ['images'],        
+  allowsEditing: true,
+  aspect: undefined,
+  quality: 1,
+  allowsMultipleSelection: false,
+});
+
     if (!result.canceled) {
       const newStamp = {
         id: Date.now().toString(),
@@ -822,7 +780,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
     <Modal visible={visible} animationType="slide" transparent>
       <View className="flex-1 bg-black/50 justify-end">
         <View className="w-full h-[85%] bg-white rounded-t-2xl overflow-hidden">
-          {/* Header */}
           <View className="flex-row justify-between items-center px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
             <Text className="text-lg font-bold text-black">Stamp Manager</Text>
             <TouchableOpacity onPress={onClose} className="p-1">
@@ -830,7 +787,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             </TouchableOpacity>
           </View>
 
-          {/* Tabs */}
           <View className="flex-row bg-gray-50">
             {[
               { key: "stamp", label: "Create" },
@@ -852,21 +808,18 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             ))}
           </View>
 
-          {/* Content */}
           <ScrollView
             className="flex-1 px-4"
             contentContainerStyle={{ paddingBottom: 80 }}
           >
             {tab === "stamp" ? (
               <View>
-                {/* Subject */}
                 <Text className="mt-3 mb-1 font-semibold text-black">
                   Your Company Name
                 </Text>
                 <TextInput
                   value={subject}
                   onChangeText={(text) => {
-                    // Remove emojis and special characters
                     const cleanText = text.replace(/[^\w\s&.-]/g, "");
                     setSubject(cleanText);
                   }}
@@ -875,14 +828,12 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                   className="border border-gray-300 rounded-lg px-3 py-2 text-black"
                 />
 
-                {/* Author */}
                 <Text className="mt-3 mb-1 font-semibold text-black">
                   Authorised Signatory
                 </Text>
                 <TextInput
                   value={author}
                   onChangeText={(text) => {
-                    // Remove emojis and special characters
                     const cleanText = text.replace(/[^\w\s.-]/g, "");
                     setAuthor(cleanText);
                   }}
@@ -891,7 +842,7 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                   className="border border-gray-300 rounded-lg px-3 py-2 text-black"
                 />
 
-                {/* Signed By */}
+            
                 {stampStyle !== "circle" && (
                   <>
                     <Text className="mt-3 mb-1 font-semibold text-black">
@@ -903,7 +854,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                     <TextInput
                       value={signedBy}
                       onChangeText={(text) => {
-                        // Remove emojis and special characters
                         const cleanText = text.replace(/[^\w\s.-]/g, "");
                         setSignedBy(cleanText);
                       }}
@@ -914,7 +864,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                   </>
                 )}
 
-                {/* Date & Time */}
                 {stampStyle !== "circle" && (
                   <>
                     <Text className="mt-3 mb-1 font-semibold text-black">
@@ -939,7 +888,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                         />
                       </TouchableOpacity>
 
-                      {/* Dropdown overlay - Positioned relative to the input */}
                       {showDropdown && (
                         <View className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg">
                           {dateTimeOptions.map((option) => (
@@ -959,7 +907,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                       )}
                     </View>
 
-                    {/* Custom Date & Time */}
                     {showCustomInput && (
                       <View className="mt-2">
                         <TextInput
@@ -983,7 +930,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                   </>
                 )}
 
-                {/* Stamp Style */}
                 <Text className="mt-3 mb-1 font-semibold text-black">
                   Stamp Style
                 </Text>
@@ -1021,7 +967,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                   </TouchableOpacity>
                 </View>
 
-                {/* Color Picker */}
                 <Text className="mt-3 mb-1 font-semibold text-black">
                   Color
                 </Text>
@@ -1038,7 +983,6 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
                   )}
                 </View>
 
-                {/* Preview */}
                 <Text className="mt-4 font-semibold text-black">Preview</Text>
                 <View className="mt-2 items-center justify-center bg-gray-50 rounded-xl p-4">
                   {stampStyle === "circle"
@@ -1212,7 +1156,7 @@ const [alertConfirm, setAlertConfirm] = useState(() => {});
             )}
           </ScrollView>
 
-          {/* Footer */}
+      
           <View className="flex-row justify-between px-4 py-3 border-t border-gray-200 bg-white absolute bottom-0 left-0 right-0">
             {tab !== "history" && (
               <TouchableOpacity
