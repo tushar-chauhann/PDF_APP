@@ -42,25 +42,25 @@ export default function useUploadDocument(fetchDocs) {
         type: "application/pdf",
         copyToCacheDirectory: true,
       });
-
+  
       if (res.canceled) return;
-
+    
       const file = res.assets[0];
-
+    
       const safeUri = file.uri.startsWith("content://")
         ? await ensureLocalCopy(file.uri)
         : file.uri;
-
+      
       await uploadPdfFile(safeUri, file.name);
-
-      ToastAndroid.show("Uploaded Successfully 📄", ToastAndroid.SHORT);
+    
+      ToastAndroid.show("Uploaded Successfully ", ToastAndroid.SHORT);
       fetchDocs();
 
-      // ✅ UPLOAD KE BAAD NAVIGATE
+      // UPLOAD KE BAAD NAVIGATE
       if (onSuccessNavigate) {
         onSuccessNavigate();
-      }
-    } catch (err) {
+      } 
+    } catch (err) {  
       console.log("Upload error:", err);
       ToastAndroid.show("Upload Failed", ToastAndroid.SHORT);
     }

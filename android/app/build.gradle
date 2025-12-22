@@ -112,6 +112,12 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+        storeFile file("../../my-release-key.jks")
+        storePassword 'harshpatel'
+        keyAlias 'mykey'
+        keyPassword 'harshpatel'
+    }
     }
     buildTypes {
         debug {
@@ -127,14 +133,14 @@ android {
         //     crunchPngs (findProperty('android.enablePngCrunchInReleaseBuilds')?.toBoolean() ?: true)
         // }
         release {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
 
     // Enable shrinking & proguard
     minifyEnabled true
     shrinkResources true
 
     // Optimize PNG processing
-    crunchPngs false
+    crunchPngs false 
 
     proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
 }
