@@ -16,7 +16,8 @@ export default function UploadTab({
   processedImage,
   pickedUri,
   handleSave,
-  clearAll
+  clearAll,
+  theme = {}
 }) {
   return (
     <View className="flex-1">
@@ -24,27 +25,32 @@ export default function UploadTab({
         {tab === "upload" && (
           <TouchableOpacity
             onPress={pickFromLibrary}
-            className="px-3 py-2 bg-gray-200 rounded mr-2"
+            className="px-3 py-2 rounded mr-2"
+            style={{ backgroundColor: theme.background || "#e5e7eb" }}
           >
-            <Text className="text-black">Choose image</Text>
+            <Text style={{ color: theme.text }}>Choose image</Text>
           </TouchableOpacity>
         )}
 
         {tab === "camera" && (
           <TouchableOpacity
             onPress={openCamera}
-            className="px-3 py-2 bg-gray-200 rounded"
+            className="px-3 py-2 rounded"
+            style={{ backgroundColor: theme.background || "#e5e7eb" }}
           >
-            <Text className="text-black">Open camera</Text>
+            <Text style={{ color: theme.text }}>Open camera</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      <View className="flex-1 items-center justify-center border border-dashed border-black/10 rounded-xl overflow-hidden bg-white">
+      <View
+        className="flex-1 items-center justify-center border border-dashed rounded-xl overflow-hidden"
+        style={{ borderColor: theme.border, backgroundColor: "#fff" }}
+      >
         {isProcessing ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#2563eb" />
-            <Text className="text-gray-500 mt-2">
+            <ActivityIndicator size="large" color={theme.secondary || "#2563eb"} />
+            <Text className="mt-2" style={{ color: theme.subtext }}>
               Removing background completely...
             </Text>
           </View>
@@ -62,8 +68,8 @@ export default function UploadTab({
           />
         ) : (
           <View className="items-center justify-center p-4">
-            <MaterialIcons name="image" size={48} color="#d1d5db" />
-            <Text className="text-gray-500 text-center mt-2">
+            <MaterialIcons name="image" size={48} color={theme.subtext || "#d1d5db"} />
+            <Text className="text-center mt-2" style={{ color: theme.subtext }}>
               {tab === "upload"
                 ? "Select an image of your signature"
                 : "Capture a photo of your signature"}
@@ -72,27 +78,28 @@ export default function UploadTab({
         )}
       </View>
 
-      <Text className="text-xs text-gray-500 mb-1 text-center">
+      <Text className="text-xs mb-1 text-center" style={{ color: theme.subtext }}>
         For perfect results: Use dark ink on white paper with good lighting
       </Text>
 
       <View className="flex-row justify-between mt-2">
         <TouchableOpacity
           onPress={clearAll}
-          className="px-4 py-2 bg-gray-200 rounded-xl"
+          className="px-4 py-2 rounded-xl"
+          style={{ backgroundColor: theme.background || "#e5e7eb" }}
         >
-          <Text className="font-semibold text-black">Clear</Text>
+          <Text className="font-semibold" style={{ color: theme.text }}>Clear</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleSave}
-          className="px-4 py-2 bg-green-600 rounded-xl"
+          className="px-4 py-2 rounded-xl"
+          style={{ backgroundColor: theme.secondary || "#059669" }}
           disabled={!processedImage && !pickedUri}
         >
           <Text
-            className={`font-bold ${
-              processedImage || pickedUri ? "text-white" : "text-gray-400"
-            }`}
+            className={`font-bold`}
+            style={{ color: (processedImage || pickedUri) ? "#fff" : (theme.subtext || "#9CA3AF") }}
           >
             Use Signature
           </Text>

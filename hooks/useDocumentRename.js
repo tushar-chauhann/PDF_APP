@@ -1,3 +1,4 @@
+// hooks/useDocumentRename.js
 import { useState } from "react";
 import { ToastAndroid } from "react-native";
 import * as FileSystem from "expo-file-system";
@@ -46,11 +47,11 @@ export default function useDocumentRename(setDocs, setFilteredDocs, closeMenu) {
       setDocs(refreshed);
       setFilteredDocs(refreshed);
 
-      ToastAndroid.show("Renamed successfully", ToastAndroid.SHORT);
+      ToastAndroid.show("Renamed successfully ✅", ToastAndroid.SHORT);
       closeMenu();
     } catch (err) {
       console.log("Rename error:", err?.response?.data || err.message);
-      ToastAndroid.show("Rename failed", ToastAndroid.SHORT);
+      ToastAndroid.show("Rename failed    ", ToastAndroid.SHORT);
     }
   };
 

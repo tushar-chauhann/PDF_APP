@@ -1,3 +1,4 @@
+// hooks/useImageGeneration.js
 import { useState } from "react";
 import { ToastAndroid } from "react-native";
 import { captureRef } from "react-native-view-shot";

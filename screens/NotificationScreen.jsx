@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext } from "react";
-import { View, Text, TouchableOpacity, ScrollView, StatusBar } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image } from "react-native";
 import { getNotifications, markAsRead } from "../utils/notificationStorage";
 import { navigate } from "../utils/navigationRef";
 import Navbar from "../components/Navbar";
@@ -31,29 +31,49 @@ export default function NotificationScreen() {
       style={{
         flex: 1,
         backgroundColor: theme.background,
-        paddingTop: insets.top,
         paddingBottom: insets.bottom,
       }}
     >
+      {/* Explicit background for status bar (vital for iOS/Tablets) */}
+      <View style={{ height: insets.top, backgroundColor: "#24293D" }} />
+
       <StatusBar
-        barStyle={darkMode ? "light-content" : "dark-content"}
-        backgroundColor={theme.background}
+        barStyle="light-content"
+        backgroundColor="#24293D"
       />
 
       <Navbar title="Notifications" />
 
-      <ScrollView style={{ paddingHorizontal: 16, marginTop: 12 }}>
+      <ScrollView
+        style={{ paddingHorizontal: 16, marginTop: 12 }}
+        contentContainerStyle={{
+          paddingBottom: 100,
+          flexGrow: 1,
+          justifyContent: notifications.length === 0 ? "center" : "flex-start",
+        }}
+      >
         {notifications.length === 0 ? (
-          <Text
-            style={{
-              textAlign: "center",
-              marginTop: 40,
-              fontSize: 15,
-              color: theme.text,
-            }}
-          >
-            No notifications yet
-          </Text>
+          <View style={{ alignItems: "center", justifyContent: "center" }}>
+            <Image
+              source={require("../assets/empty_notification.png")}
+              style={{
+                width: 70,
+                height: 70,
+                marginBottom: 20,
+                tintColor: theme.text,
+              }}
+              resizeMode="contain"
+            />
+            <Text
+              style={{
+                textAlign: "center",
+                fontSize: 16,
+                color: theme.text,
+              }}
+            >
+              No notifications yet
+            </Text>
+          </View>
         ) : (
           notifications.map((item) => (
             <TouchableOpacity

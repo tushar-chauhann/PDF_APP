@@ -10,7 +10,7 @@ const AsyncStorage = {
    * @returns {Promise<string|null>}
    */
   getItem: async (key) => {
-    if (__DEV__) console.log(`🧠 [MockAsyncStorage] getItem("${key}")`);
+    if (__DEV__) console.log(` [MockAsyncStorage] getItem("${key}")`);
     return store.hasOwnProperty(key) ? store[key] : null;
   },
 
@@ -21,7 +21,7 @@ const AsyncStorage = {
    * @returns {Promise<void>}
    */
   setItem: async (key, value) => {
-    if (__DEV__) console.log(`💾 [MockAsyncStorage] setItem("${key}", value)`);
+    if (__DEV__) console.log(`[MockAsyncStorage] setItem("${key}", value)`);
     store[key] = value;
   },
 
@@ -31,7 +31,7 @@ const AsyncStorage = {
    * @returns {Promise<void>}
    */
   removeItem: async (key) => {
-    if (__DEV__) console.log(`🗑️ [MockAsyncStorage] removeItem("${key}")`);
+    if (__DEV__) console.log(`[MockAsyncStorage] removeItem("${key}")`);
     delete store[key];
   },
 
@@ -40,7 +40,7 @@ const AsyncStorage = {
    * @returns {Promise<void>}
    */
   clear: async () => {
-    if (__DEV__) console.log(`🧹 [MockAsyncStorage] clear()`);
+    if (__DEV__) console.log(`[MockAsyncStorage] clear()`);
     store = {};
   },
 
@@ -49,7 +49,7 @@ const AsyncStorage = {
    * @returns {Promise<string[]>}
    */
   getAllKeys: async () => {
-    if (__DEV__) console.log(`🔑 [MockAsyncStorage] getAllKeys()`);
+    if (__DEV__) console.log(`[MockAsyncStorage] getAllKeys()`);
     return Object.keys(store);
   },
 };

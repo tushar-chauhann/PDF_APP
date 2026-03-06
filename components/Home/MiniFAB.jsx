@@ -11,18 +11,22 @@ export default function MiniFAB({
   return (
     <Animated.View
       style={animationStyle}
-      className="absolute bottom-[90px] right-8 w-12 h-12 rounded-full items-center justify-center"
+      className="absolute bottom-16 w-12 h-12 rounded-full items-center justify-center"
     >
-      <View
-        style={{
-          backgroundColor: bgColor,
-        }}
-        className="w-full h-full rounded-full items-center justify-center"
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.8}
+        className="w-full h-full"
       >
-        <TouchableOpacity onPress={onPress}>
+        <View
+          style={{
+            backgroundColor: bgColor,
+          }}
+          className="w-full h-full rounded-full items-center justify-center shadow-sm"
+        >
           <MaterialIcons name={icon} size={24} color="white" />
-        </TouchableOpacity>
-      </View>
+        </View>
+      </TouchableOpacity>
     </Animated.View>
   );
 }

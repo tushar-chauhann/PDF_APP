@@ -18,15 +18,15 @@ Notifications.setNotificationHandler({
   }),
 });
 
-let listenersRegistered = false; // ⭐ prevents multiple listeners
+let listenersRegistered = false; //         prevents multiple listeners
 
 export async function initNotifications() {
   console.log("INIT NOTIFICATIONS STARTED");
 
   try {
-    // ⭐ If listeners already registered → skip to prevent duplicates
+    //         If listeners already registered → skip to prevent duplicates
     if (listenersRegistered) {
-      console.log("⚠️ SKIPPED — Notification listeners already attached");
+      console.log("    SKIPPED — Notification listeners already attached");
       return;
     }
     listenersRegistered = true;
@@ -59,13 +59,13 @@ export async function initNotifications() {
 
     // FCM token
     const token = await messaging().getToken();
-    console.log("📱 FCM Token (notificationSetup):", token);
+    console.log(" FCM Token (notificationSetup):", token);
 
     // -------------------------------------------
-    // ⭐ FOREGROUND MESSAGE HANDLER
+    //         FOREGROUND MESSAGE HANDLER
     // -------------------------------------------
     messaging().onMessage(async (remoteMessage) => {
-      console.log("📩 FOREGROUND FCM MESSAGE:", remoteMessage);
+      console.log("FOREGROUND FCM MESSAGE:", remoteMessage);
 
       const title = remoteMessage.notification?.title || "Notification";
       const body = remoteMessage.notification?.body || "";
@@ -96,10 +96,10 @@ export async function initNotifications() {
     });
 
     // -------------------------------------------
-    // ⭐ BACKGROUND MESSAGE HANDLER
+    //         BACKGROUND MESSAGE HANDLER
     // -------------------------------------------
     messaging().setBackgroundMessageHandler(async (remoteMessage) => {
-      console.log("📥 BACKGROUND FCM MESSAGE:", remoteMessage);
+      console.log("BACKGROUND FCM MESSAGE:", remoteMessage);
 
       const title = remoteMessage.notification?.title || "Notification";
       const body = remoteMessage.notification?.body || "";
@@ -119,10 +119,10 @@ export async function initNotifications() {
     });
 
     // -------------------------------------------
-    // ⭐ When user taps notification (app in background)
+    //         When user taps notification (app in background)
     // -------------------------------------------
     messaging().onNotificationOpenedApp((remoteMessage) => {
-      console.log("📲 onNotificationOpenedApp:", remoteMessage);
+      console.log("onNotificationOpenedApp:", remoteMessage);
       const docId = remoteMessage?.data?.documentId;
 
       if (docId && navigationRef.isReady()) {
@@ -131,11 +131,11 @@ export async function initNotifications() {
     });
 
     // -------------------------------------------
-    // ⭐ Cold start via notification tap
+    //         Cold start via notification tap
     // -------------------------------------------
     const initialMsg = await messaging().getInitialNotification();
     if (initialMsg) {
-      console.log("📦 getInitialNotification (cold start):", initialMsg);
+      console.log("  getInitialNotification (cold start):", initialMsg);
       const docId = initialMsg?.data?.documentId;
 
       if (docId) {
@@ -154,11 +154,11 @@ export async function initNotifications() {
     }
 
     // -------------------------------------------
-    // ⭐ Local Expo notifications tap handler
+    //         Local Expo notifications tap handler
     // -------------------------------------------
     Notifications.addNotificationResponseReceivedListener(async (response) => {
       const data = response.notification.request.content.data || {};
-      console.log("👉 Notification tapped (Expo local):", data);
+      console.log("Notification tapped (Expo local):", data);
 
       if (!data?.documentId) return;
 
@@ -168,9 +168,18 @@ export async function initNotifications() {
       }
     });
 
-    console.log("✅ Notification listeners registered successfully");
+    // -------------------------------------------
+    //         Token Refresh Listener
+    // -------------------------------------------
+    messaging().onTokenRefresh(async (newToken) => {
+      console.log("FCM Token Refreshed:", newToken);
+      const { updateFcmToken } = require("./utils/api"); // dynamic import to avoid potential cycles if api loads this
+      await updateFcmToken(newToken);
+    });
+
+    console.log("  Notification listeners registered successfully");
   } catch (err) {
-    console.log("❌ initNotifications error:", err);
+    console.log("initNotifications error:", err);
   }
 }
 
@@ -180,23 +189,23 @@ async function fetchDocumentWithLogs(docId) {
   try {
     console.log("========== FETCH DOCUMENT DEBUG START ==========");
     const user = await getUserData();
-    console.log("👤 USER FROM STORAGE:", user);
+    console.log("USER FROM STORAGE:", user);
     const token = user?.token;
-    console.log("🔑 TOKEN SENT TO API:", token);
+    console.log("TOKEN SENT TO API:", token);
     const url = `${BASE_URL}/api/documents/${docId}`;
-    console.log("🌍 DOCUMENT FETCH URL:", url);
+    console.log("DOCUMENT FETCH URL:", url);
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    console.log("📡 API RAW STATUS:", res.status);
+    console.log("API RAW STATUS:", res.status);
     const json = await res.json();
-    console.log("📡 API RESPONSE JSON:", json);
+    console.log("API RESPONSE JSON:", json);
     const document = json.document || json;
-    console.log("📄 FINAL DOCUMENT OBJECT PASSED TO SCREEN:", document);
+    console.log("FINAL DOCUMENT OBJECT PASSED TO SCREEN:", document);
     console.log("========== FETCH DOCUMENT DEBUG END ==========");
     return document;
   } catch (err) {
-    console.log("❌ FETCH ERROR:", err);
+    console.log("FETCH ERROR:", err);
     return null;
   }
 }

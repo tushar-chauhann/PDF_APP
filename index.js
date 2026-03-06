@@ -7,12 +7,12 @@ import messaging from '@react-native-firebase/messaging';
 // It also ensures that whether you load the app in Expo Go or in a native build,
 // the environment is set up appropriately
 
-// ✅ REQUIRED: Register device for FCM
+//   REQUIRED: Register device for FCM
 messaging().registerDeviceForRemoteMessages();
 
-// ✅ BACKGROUND + KILLED STATE HANDLER
+//   BACKGROUND + KILLED STATE HANDLER
 messaging().setBackgroundMessageHandler(async remoteMessage => {
-  console.log('📦 Background Notification:', remoteMessage);
+  console.log('Background Notification:', remoteMessage);
 });
 
 

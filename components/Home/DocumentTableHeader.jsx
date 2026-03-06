@@ -6,16 +6,17 @@ export default function DocumentTableHeader({ theme }) {
     <View
       className="flex-row border-b pb-2 mb-1 px-4"
       style={{
-        backgroundColor: theme.card,
+        backgroundColor: theme.text === "#000000" ? "#FFFFFF" : "#000000",
         borderColor: theme.border,
       }}
-    > 
-      <View style={{ flex: 2, justifyContent: "center" }}>
+    >
+      <View style={{ flex: 1, justifyContent: "center" }}>
         <Text
           style={{
             color: theme.text,
-            fontWeight: "600",
-            textAlign: "center",
+            fontSize: 14,
+            fontWeight: "700",
+            textAlign: "left",
           }}
         >
           Doc. Name
@@ -26,7 +27,8 @@ export default function DocumentTableHeader({ theme }) {
         <Text
           style={{
             color: theme.text,
-            fontWeight: "600",
+            fontSize: 14,
+            fontWeight: "700",
             textAlign: "center",
           }}
         >
@@ -36,10 +38,13 @@ export default function DocumentTableHeader({ theme }) {
 
       <View style={{ flex: 1, justifyContent: "center" }}>
         <Text
+          numberOfLines={1}
           style={{
             color: theme.text,
-            fontWeight: "600",
-            textAlign: "center",
+            fontSize: 14,
+            fontWeight: "700",
+            textAlign: "left",
+            paddingLeft: 9,
           }}
         >
           Last Update

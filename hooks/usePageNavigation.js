@@ -1,9 +1,11 @@
+// hooks/usePageNavigation.js
+
 export default function usePageNavigation(
   navigation,
   totalPages,
   selectedPages,
   pdfPages,
-  filename, 
+  filename,
   signaturesApplied,
   currentPageWithSignatures
 ) {

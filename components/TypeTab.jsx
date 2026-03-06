@@ -11,7 +11,8 @@ export default function TypeTab({
   fontIdx,
   setFontIdx,
   handleSave,
-  clearAll
+  clearAll,
+  theme = {}
 }) {
   return (
     <View className="flex-1">
@@ -22,26 +23,33 @@ export default function TypeTab({
           const cleanText = text.replace(/[^\w\s.-]/g, "");
           setTypedText(cleanText);
         }}
-        className="border border-black/10 rounded-xl px-3 py-2 mt-1 text-black"
-        placeholderTextColor="#666"
+        className="border rounded-xl px-3 py-2 mt-1"
+        style={{
+          borderColor: theme.border,
+          color: theme.text,
+          backgroundColor: theme.background
+        }}
+        placeholderTextColor={theme.subtext || "#666"}
       />
 
       <View className="flex-row items-center mt-3">
-        <Text className="text-xs font-semibold mr-2 text-black">Color:</Text>
+        <Text className="text-xs font-semibold mr-2" style={{ color: theme.text }}>Color:</Text>
 
         {["#111827", "#2563eb", "#ef4444", "#10b981"].map((c) => (
           <TouchableOpacity
             key={c}
             onPress={() => setColor(c)}
-            className={`w-7 h-7 rounded-full mr-2 ${
-              color === c ? "border-2 border-blue-600" : "border border-black/10"
-            }`}
-            style={{ backgroundColor: c }}
+            className={`w-7 h-7 rounded-full mr-2`}
+            style={{
+              backgroundColor: c,
+              borderColor: color === c ? theme.secondary : theme.border,
+              borderWidth: color === c ? 2 : 1
+            }}
           />
         ))}
       </View>
 
-      <Text className="mt-3 mb-1 text-xs font-semibold text-black">
+      <Text className="mt-3 mb-1 text-xs font-semibold" style={{ color: theme.text }}>
         Style
       </Text>
 
@@ -50,14 +58,16 @@ export default function TypeTab({
           <TouchableOpacity
             key={f.label}
             onPress={() => setFontIdx(i)}
-            className={`px-2 py-1 rounded-lg mr-2 mb-2 ${
-              fontIdx === i ? "bg-blue-600" : "bg-gray-200"
-            }`}
+            className={`px-2 py-1 rounded-lg mr-2 mb-2`}
+            style={{
+              backgroundColor: fontIdx === i ? (theme.secondary || "#2563eb") : (theme.card || "#e5e7eb")
+            }}
           >
             <Text
-              className={`${
-                fontIdx === i ? "text-white" : "text-gray-800"
-              } text-xs`}
+              className={`text-xs`}
+              style={{
+                color: fontIdx === i ? "#fff" : theme.text
+              }}
             >
               {f.label}
             </Text>
@@ -65,9 +75,12 @@ export default function TypeTab({
         ))}
       </View>
 
-      <View className="mt-2 flex-1 items-center justify-center border border-dashed border-black/10 rounded-xl">
+      <View
+        className="mt-2 flex-1 items-center justify-center border border-dashed rounded-xl"
+        style={{ borderColor: theme.border, backgroundColor: "#fff" }}
+      >
         <Text
-          className="text-3xl text-black"
+          className="text-3xl"
           style={{
             color,
             fontFamily: fonts[fontIdx].fontFamily,
@@ -83,14 +96,16 @@ export default function TypeTab({
       <View className="flex-row justify-between mt-3">
         <TouchableOpacity
           onPress={clearAll}
-          className="px-4 py-2 bg-gray-200 rounded-xl"
+          className="px-4 py-2 rounded-xl"
+          style={{ backgroundColor: theme.background || "#e5e7eb" }}
         >
-          <Text className="font-semibold text-black">Clear</Text>
+          <Text className="font-semibold" style={{ color: theme.text }}>Clear</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleSave}
-          className="px-4 py-2 bg-green-600 rounded-xl"
+          className="px-4 py-2 rounded-xl"
+          style={{ backgroundColor: theme.secondary || "#059669" }}
         >
           <Text className="text-white font-bold">Save</Text>
         </TouchableOpacity>

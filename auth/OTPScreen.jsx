@@ -8,15 +8,13 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
-  Dimensions,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { API_BASE_URL } from "@env";
 import CustomAlert from "../components/CustomAlert";
-
-const { width } = Dimensions.get("window");
-const isSmallDevice = width < 370;
+import SafeScreen from "../components/SafeScreen";
 
 export default function OTPScreen({ navigation, route }) {
   const { email } = route.params || {};
@@ -27,9 +25,9 @@ export default function OTPScreen({ navigation, route }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
@@ -57,9 +55,10 @@ export default function OTPScreen({ navigation, route }) {
     const isReset = route.params?.isReset;
     const isSignup = route.params?.isSignup;
 
+    //      These must match backend routes exactly
     const url = isSignup
-      ? `${API_BASE_URL}/api/auth/verify-signup`
-      : `${API_BASE_URL}/api/auth/verify-reset`;
+      ? `${API_BASE_URL}/api/auth/verify-signup`   // <-- Change to correct backend route
+      : `${API_BASE_URL}/api/auth/verify-reset`;   // <-- Change to correct backend route
 
     try {
       setLoading(true);
@@ -73,6 +72,7 @@ export default function OTPScreen({ navigation, route }) {
           navigation.replace("ResetPassword", { email, otp: otpValue });
         }
       });
+
     } catch (err) {
       console.log("Verify error:", err);
 
@@ -87,6 +87,7 @@ export default function OTPScreen({ navigation, route }) {
       setLoading(false);
     }
   };
+
 
   const handleResend = async () => {
     if (!email) return showCustomAlert("Error", "Email not found");
@@ -111,58 +112,80 @@ export default function OTPScreen({ navigation, route }) {
   };
 
   return (
-    <>
-      <ScrollView contentContainerStyle={styles.container}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-        >
-          <Ionicons name="chevron-back" size={24} color="black" />
-        </TouchableOpacity>
+    <SafeScreen>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: "#FFFFFF" }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ maxWidth: 450, width: '100%', alignSelf: 'center' }}>
+          <View style={styles.headerSection}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+            >
+              <Ionicons name="chevron-back" size={24} color="black" />
+            </TouchableOpacity>
 
-        <Text style={styles.title}>OTP Verification</Text>
-        <Text style={styles.subtitle}>
-          Enter the 6-digit code sent to{"\n"}
-          <Text style={{ fontWeight: "600" }}>{email}</Text>
-        </Text>
+            <View style={styles.headerContainer}>
+              <Text style={styles.title}>Forgot your password?</Text>
+              <Text style={styles.subtitle}>Don't worry! Enter your email/phone to reset it.</Text>
+            </View>
+          </View>
 
-        <View style={styles.otpContainer}>
-          {otp.map((digit, index) => (
-            <TextInput
-              key={index}
-              ref={(el) => (inputs.current[index] = el)}
-              value={digit}
-              onChangeText={(text) => handleChange(text, index)}
-              onKeyPress={({ nativeEvent }) =>
-                nativeEvent.key === "Backspace" && handleBackspace("", index)
-              }
-              maxLength={1}
-              keyboardType="number-pad"
-              style={styles.otpInput}
+          <View style={styles.topSection}>
+            <Image
+              source={require("../assets/auth_illustration.png")}
+              style={styles.image}
+              resizeMode="contain"
             />
-          ))}
+          </View>
         </View>
 
-        <View style={styles.resendContainer}>
-          <Text style={styles.resendText}>Didn’t receive code? </Text>
-          <TouchableOpacity onPress={handleResend} disabled={resending}>
-            <Text style={styles.resendLink}>
-              {resending ? "Resending..." : "Resend"}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <View style={styles.bottomSection}>
+          <View style={{ maxWidth: 450, width: '100%', alignSelf: 'center' }}>
+            <View style={styles.otpContainer}>
+              {otp.map((digit, index) => (
+                <TextInput
+                  key={index}
+                  ref={(el) => (inputs.current[index] = el)}
+                  value={digit}
+                  onChangeText={(text) => handleChange(text, index)}
+                  onKeyPress={({ nativeEvent }) =>
+                    nativeEvent.key === "Backspace" && handleBackspace("", index)
+                  }
+                  maxLength={1}
+                  keyboardType="number-pad"
+                  style={styles.otpInput}
+                />
+              ))}
+            </View>
 
-        <TouchableOpacity
-          style={[styles.verifyButton, loading && { opacity: 0.7 }]}
-          onPress={handleVerify}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFF" />
-          ) : (
-            <Text style={styles.verifyText}>Verify</Text>
-          )}
-        </TouchableOpacity>
+            <TouchableOpacity onPress={handleResend} disabled={resending} style={styles.resendButton}>
+              <Text style={styles.resendLink}>
+                {resending ? "Resending..." : "Resend OTP"}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.verifyButton, loading && { opacity: 0.7 }]}
+              onPress={handleVerify}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#2F364F" />
+              ) : (
+                <Text style={styles.verifyText}>Send OTP</Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.bottomLink}>
+              <Text style={styles.bottomText}>Don't have an account? </Text>
+              <TouchableOpacity onPress={() => navigation.navigate("Signup")}>
+                <Text style={styles.signupText}>Sign up</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
       </ScrollView>
       <CustomAlert
         visible={alertVisible}
@@ -179,62 +202,111 @@ export default function OTPScreen({ navigation, route }) {
           subtext: "#777",
         }}
       />
-    </>
+    </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: "#FFFFFF",
+  headerSection: {
+    flexDirection: "row",
+    alignItems: "flex-start",
     paddingHorizontal: 24,
-    paddingTop: 60,
-    alignItems: "center",
+    paddingTop: 20,
+    paddingBottom: 10,
   },
-  backBtn: { position: "absolute", top: 60, left: 24 },
+  backBtn: {
+    marginRight: 12,
+    paddingTop: 12,
+  },
+  headerContainer: {
+    flex: 1,
+    maxWidth: 378,
+  },
+  topSection: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
   title: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: "600",
     color: "#000",
     textAlign: "center",
   },
   subtitle: {
-    textAlign: "center",
     color: "#666",
-    marginTop: 6,
-    fontSize: 14,
-    marginBottom: 40,
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  image: {
+    width: 340,
+    height: 340,
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  bottomSection: {
+    backgroundColor: "#2F364F",
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    paddingHorizontal: 24,
+    paddingTop: 40,
+    paddingBottom: 50,
+    marginTop: "auto",
   },
   otpContainer: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: isSmallDevice ? 10 : 14,
+    gap: 10,
+    marginBottom: 20,
   },
   otpInput: {
-    width: isSmallDevice ? 42 : 50,
-    height: isSmallDevice ? 48 : 55,
+    width: 45,
+    height: 50,
     borderWidth: 1,
-    borderColor: "#D1D1D6",
+    borderColor: "#E5E5EA",
     borderRadius: 12,
     textAlign: "center",
-    fontSize: 20,
-    color: "#000",
+    fontSize: 18,
+    color: "#FFF",
     fontWeight: "500",
-  },
-  resendContainer: { flexDirection: "row", marginTop: 28 },
-  resendText: { color: "#8E8E93", fontSize: 14 },
-  resendLink: { color: "#2F364F", fontWeight: "600", fontSize: 14 },
-  verifyButton: {
     backgroundColor: "#2F364F",
+  },
+  resendButton: {
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  resendLink: {
+    color: "#E5E5EA",
+    fontWeight: "600",
+    fontSize: 14,
+    textDecorationLine: "underline",
+  },
+  verifyButton: {
+    backgroundColor: "#FFFFFF",
     borderRadius: 30,
     paddingVertical: 14,
-    width: "100%",
-    marginTop: 40,
+    marginTop: 10,
   },
   verifyText: {
-    color: "#FFF",
+    color: "#2F364F",
     fontSize: 16,
     fontWeight: "600",
     textAlign: "center",
+  },
+  bottomLink: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 30,
+  },
+  bottomText: {
+    color: "#E5E5EA",
+    fontSize: 14,
+  },
+  signupText: {
+    color: "#FFF",
+    fontWeight: "600",
+    fontSize: 14,
   },
 });

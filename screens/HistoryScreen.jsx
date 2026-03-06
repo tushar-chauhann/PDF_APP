@@ -1,5 +1,5 @@
 import { useContext, useMemo, useState, useEffect } from "react";
-import { View, Text, FlatList, TouchableOpacity } from "react-native";
+import { View, Text, FlatList, TouchableOpacity, Image, StatusBar } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import Navbar from "../components/Navbar";
 import { AppContext } from "../context/AppContext";
@@ -11,16 +11,9 @@ export default function HistoryScreen({ navigation }) {
   const { docs, darkMode, theme } = useContext(AppContext);
   const [filteredDocs, setFilteredDocs] = useState([]);
 
-  const getDocTitle = (item) => {
-  const name = item?.fileName || item?.name || "Untitled Document";
-  return name.length > 42 ? name.slice(0, 42) + "..." : name;
-};
-
-
   const historyData = useMemo(() => {
     return [...docs].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
   }, [docs]);
-
 
   useEffect(() => {
     setFilteredDocs(historyData);
@@ -39,7 +32,7 @@ export default function HistoryScreen({ navigation }) {
     return date.toLocaleDateString();
   };
 
-  const backgroundColor = darkMode ? theme.background : "#F2F2F7";
+  const backgroundColor = darkMode ? theme.background : "#FFFFFF";
   const cardColor = darkMode ? theme.card : "#FFFFFF";
   const borderColor = darkMode ? theme.border : "#E5E5EA";
   const titleColor = darkMode ? theme.text : "#000000";
@@ -47,14 +40,15 @@ export default function HistoryScreen({ navigation }) {
   const iconColor = darkMode ? theme.icon : "#C6C6C8";
 
   return (
-    <View
-      className="flex-1"
-      style={{
-        backgroundColor,
-        paddingTop: insets.top,
-        paddingBottom: insets.bottom,
-      }}
-    >
+    <View className="flex-1" style={{ backgroundColor, paddingBottom: insets.bottom }}>
+      {/* Explicit Status Bar Background */}
+      <View style={{ height: insets.top, backgroundColor: "#24293D" }} />
+
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="#24293D"
+      />
+
       <Navbar
         title="History"
         onSearchResults={(results) => setFilteredDocs(results)}
@@ -64,55 +58,53 @@ export default function HistoryScreen({ navigation }) {
       <FlatList
         data={filteredDocs}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{
-          padding: 16,
-          paddingBottom: insets.bottom + 80,
-        }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
         renderItem={({ item }) => (
-          <TouchableOpacity
-            className="mb-3 p-4 rounded-2xl flex-row items-center"
+          <View
+            className="mb-3 rounded-full"
             style={{
-              backgroundColor: cardColor,
-              borderColor,
-              borderWidth: 1,
+              backgroundColor: darkMode ? theme.card : "#EDEDED",
               shadowColor: "#000",
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.1,
-              shadowRadius: 3,
+              shadowOpacity: 0.08,
               elevation: 2,
             }}
-            onPress={() => navigation.navigate("PDFViewer", { doc: item })}
           >
-            <View
-              className="w-12 h-12 rounded-xl items-center justify-center mr-3"
-              style={{
-                backgroundColor: darkMode ? "#3A3A3C" : "#E9D5FF",
-              }}
-            >
-              <MaterialIcons
-                name="history"
-                size={24}
-                color={darkMode ? "#BF5AF2" : "#AF52DE"}
-              />
-            </View>
-
-            <View className="flex-1">
-              <Text
-                className="text-base font-medium"
-                numberOfLines={1}
-                style={{ color: titleColor }}
+            <View className="flex-row items-center justify-between px-5 py-3">
+              <TouchableOpacity
+                className="flex-row items-center flex-1"
+                onPress={() =>
+                  navigation.navigate("PDFViewer", {
+                    doc: {
+                      ...item,
+                      filePath: item.filePath || item.url || item.signedUrl,
+                    },
+                  })
+                }
               >
-                  {getDocTitle(item)}
+                <View
+                  className="w-10 h-10 rounded-full items-center justify-center mr-3"
+                  style={{ backgroundColor: darkMode ? "#fff" : "#2F364F" }}
+                >
+                  <MaterialIcons
+                    name="history"
+                    size={20}
+                    color={darkMode ? "#2F364F" : "#fff"}
+                  />
+                </View>
 
-              </Text>
-              <Text className="text-sm mt-1" style={{ color: subTextColor }}>
-                {formatDate(item.addedAt)} •{" "}
-                {Math.round((item.size || 0) / 1024)} KB
-              </Text>
+                <Text
+                  className="text-base font-medium"
+                  style={{ color: theme.text }}
+                >
+                  {(item.name || item.fileName || "Untitled")?.length > 20
+                    ? (item.name || item.fileName || "Untitled").slice(0, 20) + "..."
+                    : (item.name || item.fileName || "Untitled")}
+                </Text>
+              </TouchableOpacity>
+
+              <MaterialIcons name="chevron-right" size={20} color={theme.text} />
             </View>
-
-            <MaterialIcons name="chevron-right" size={20} color={iconColor} />
-          </TouchableOpacity>
+          </View>
         )}
         ListEmptyComponent={
           <View className="items-center mt-16">
@@ -122,10 +114,14 @@ export default function HistoryScreen({ navigation }) {
                 backgroundColor: darkMode ? theme.card : "#F2F2F7",
               }}
             >
-              <MaterialIcons
-                name="history"
-                size={48}
-                color={darkMode ? "#A1A1AA" : "#8E8E93"}
+              <Image
+                source={require("../assets/history_icon.png")}
+                style={{
+                  width: 48,
+                  height: 48,
+                  tintColor: darkMode ? "#FFFFFF" : "#000000"
+                }}
+                resizeMode="contain"
               />
             </View>
             <Text className="text-base" style={{ color: subTextColor }}>

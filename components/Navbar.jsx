@@ -6,12 +6,12 @@ import {
   TextInput,
   Animated,
   Easing,
-  Dimensions,
+  useWindowDimensions,
   TouchableWithoutFeedback,
+  Alert,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { AppContext } from "../context/AppContext";
-import Sidebar from "./Sidebar";
 import CustomAlert from "./CustomAlert";
 
 export default function Navbar({
@@ -21,24 +21,24 @@ export default function Navbar({
   onFilterSelect,
   onSearchQuery,
   isFilesScreen = false,
-  hideSearchAndFilter = false,
 }) {
-  const { docs, darkMode, setDarkMode } = useContext(AppContext);
+  const { docs, darkMode, setDarkMode, setSidebarOpen, theme } = useContext(AppContext);
 
-  const [open, setOpen] = useState(false);
+  // const [open, setOpen] = useState(false); // Local state removed
   const [searchActive, setSearchActive] = useState(false);
   const [query, setQuery] = useState("");
   const [showFilter, setShowFilter] = useState(false);
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
   const searchAnim = useRef(new Animated.Value(0)).current;
   const filterAnim = useRef(new Animated.Value(0)).current;
 
-  const screenWidth = Dimensions.get("window").width;
+  const { width: screenWidth } = useWindowDimensions();
 
+  // CATEGORY FILTER (Files Screen)
   const categoryOptions = [
     { label: "All Documents", key: "All" },
     { label: "Draft", key: "Draft" },
@@ -47,6 +47,7 @@ export default function Navbar({
     { label: "Completed", key: "Completed" },
   ];
 
+  // SORT OPTIONS (Other Screens)
   const sortOptions = [
     { label: "By name", key: "name" },
     { label: "By date modified", key: "date" },
@@ -55,13 +56,14 @@ export default function Navbar({
     { label: "Descending", dir: "desc" },
   ];
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
     setAlertVisible(true);
   };
 
+  // SEARCH
   const toggleSearch = () => {
     Animated.timing(searchAnim, {
       toValue: searchActive ? 0 : 1,
@@ -78,6 +80,7 @@ export default function Navbar({
     });
   };
 
+  // FILTER
   const toggleFilter = () => {
     Animated.timing(filterAnim, {
       toValue: showFilter ? 0 : 1,
@@ -98,6 +101,7 @@ export default function Navbar({
     onSearchQuery?.(clean);
   };
 
+  // SORT
   const handleSort = (type, dir = "asc") => {
     let sorted = [...docs];
 
@@ -130,7 +134,7 @@ export default function Navbar({
 
   const inputWidth = searchAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, Math.min(screenWidth * 0.7, 500)],
+    outputRange: ["0%", "100%"],
   });
 
   const titleOpacity = searchAnim.interpolate({
@@ -149,15 +153,12 @@ export default function Navbar({
   });
 
   const handleDarkModePress = () => {
-    showCustomAlert(
-      darkMode ? "Disable Dark Mode" : "Enable Dark Mode",
-      `Are you sure you want to ${darkMode ? "disable" : "enable"} dark mode?`,
-      () => setDarkMode(!darkMode)
-    );
+    setDarkMode(!darkMode);
   };
 
   return (
     <>
+      {/* NAVBAR */}
       <View
         className="py-4 shadow-md"
         style={{
@@ -171,44 +172,50 @@ export default function Navbar({
           alignItems: "center",
         }}
       >
+        {/* LEFT AREA */}
         <View style={{ width: 50, justifyContent: "center" }}>
-          {!searchActive && (
-            <TouchableOpacity
-              onPress={() => setOpen(true)}
-              className="p-2 rounded-full"
-            >
-              <MaterialIcons name="menu" size={26} color="#FFFFFF" />
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={() => setSidebarOpen(true)}
+            className="p-2 rounded-full"
+          >
+            <MaterialIcons name="menu" size={26} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
 
-        <View style={{ flex: 1, alignItems: "center" }}>
+        {/* CENTER AREA (TITLE OR SEARCH BAR) */}
+        <View style={{ flex: 1, alignItems: "flex-start", alignSelf: "stretch", justifyContent: "center", paddingRight: 8 }}>
+          {/* TITLE */}
           {!searchActive && (
             <Animated.Text
-              className="text-white text-lg font-semibold"
+              numberOfLines={1}
+              ellipsizeMode="tail"
               style={{
                 opacity: titleOpacity,
-                textAlign: "center",
+                color: "#FFFFFF",
+                fontSize: 16,
+                fontWeight: "600",
+                fontFamily: "ProzaLibre-SemiBold",
               }}
             >
               {title}
             </Animated.Text>
           )}
 
+          {/* SEARCH BAR */}
           <Animated.View
             pointerEvents={searchActive ? "auto" : "none"}
             style={{
               width: inputWidth,
-              height: searchActive ? 40 : 0,
-              opacity: searchActive ? 1 : 0,
+              opacity: searchAnim, // Fade out as it shrinks
+              overflow: "hidden",
+              backgroundColor: "#ffffff22",
+              borderRadius: 20,
               flexDirection: "row",
               alignItems: "center",
-              paddingHorizontal: searchActive ? 10 : 0,
-              backgroundColor: searchActive ? "#ffffff22" : "transparent",
-              borderRadius: searchActive ? 20 : 0,
-              justifyContent: "center",
-              overflow: "hidden",
-              alignSelf: "center",
+              paddingHorizontal: 10,
+              position: "absolute",
+              left: 0,
+              height: "100%", // Align height with container
             }}
           >
             {searchActive && (
@@ -223,8 +230,7 @@ export default function Navbar({
                     flex: 1,
                     color: "white",
                     marginLeft: 6,
-                    fontSize: 16,
-                    paddingVertical: 0,
+                    fontSize: 15,
                   }}
                   autoFocus
                 />
@@ -233,32 +239,23 @@ export default function Navbar({
           </Animated.View>
         </View>
 
+        {/* RIGHT AREA */}
         <View
           style={{
-            width: 96,
             flexDirection: "row",
             justifyContent: "flex-end",
-            alignItems: "center",
           }}
         >
-          {!hideSearchAndFilter && (
-            <TouchableOpacity
-              onPress={toggleSearch}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <MaterialIcons
-                name={searchActive ? "close" : "search"}
-                size={22}
-                color="#FFFFFF"
-              />
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={toggleSearch}
+            className="p-2 rounded-full mr-1"
+          >
+            <MaterialIcons
+              name={searchActive ? "close" : "search"}
+              size={23}
+              color="#FFFFFF"
+            />
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={handleDarkModePress}
@@ -271,19 +268,18 @@ export default function Navbar({
             />
           </TouchableOpacity>
 
-          {!hideSearchAndFilter && (
-            <TouchableOpacity
-              onPress={toggleFilter}
-              className="p-2 rounded-full ml-1"
-            >
-              <MaterialIcons name="tune" size={23} color="#FFFFFF" />
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={toggleFilter}
+            className="p-2 rounded-full ml-1"
+          >
+            <MaterialIcons name="tune" size={23} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
       </View>
 
-      <Sidebar open={open} onClose={() => setOpen(false)} />
 
+
+      {/* FILTER DROPDOWN */}
       {showFilter && (
         <View
           style={{
@@ -296,13 +292,16 @@ export default function Navbar({
             elevation: 999999999,
           }}
         >
+          {/* backdrop */}
           <TouchableWithoutFeedback onPress={toggleFilter}>
             <View style={{ flex: 1 }} />
           </TouchableWithoutFeedback>
 
+          {/* DROPDOWN */}
           <Animated.View
-            className="absolute right-4 top-[72px] bg-white rounded-2xl p-2 w-48"
+            className="absolute right-4 top-[100px] rounded-2xl p-2 w-48"
             style={{
+              backgroundColor: darkMode ? theme.card : theme.background,
               opacity: filterOpacity,
               transform: [{ translateY: filterTranslate }],
               elevation: 50,
@@ -311,26 +310,26 @@ export default function Navbar({
           >
             {isFilesScreen
               ? categoryOptions.map((opt, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    className="py-3 px-3 rounded-xl"
-                    onPress={() => handleCategorySelect(opt)}
-                  >
-                    <Text className="text-black">{opt.label}</Text>
-                  </TouchableOpacity>
-                ))
+                <TouchableOpacity
+                  key={idx}
+                  className="py-3 px-3 rounded-xl"
+                  onPress={() => handleCategorySelect(opt)}
+                >
+                  <Text style={{ color: theme.text }}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))
               : sortOptions.map((opt, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    className="py-3 px-3 rounded-xl"
-                    onPress={() => {
-                      if (opt.key) handleSort(opt.key);
-                      if (opt.dir) handleSort("name", opt.dir);
-                    }}
-                  >
-                    <Text className="text-black">{opt.label}</Text>
-                  </TouchableOpacity>
-                ))}
+                <TouchableOpacity
+                  key={idx}
+                  className="py-3 px-3 rounded-xl"
+                  onPress={() => {
+                    if (opt.key) handleSort(opt.key);
+                    if (opt.dir) handleSort("name", opt.dir);
+                  }}
+                >
+                  <Text style={{ color: theme.text }}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
           </Animated.View>
         </View>
       )}
@@ -344,9 +343,9 @@ export default function Navbar({
           alertConfirm();
         }}
         theme={{
-          card: "#fff",
-          text: "#000",
-          subtext: "#777",
+          card: theme.card,
+          text: theme.text,
+          subtext: theme.subtext || "#777",
         }}
       />
     </>

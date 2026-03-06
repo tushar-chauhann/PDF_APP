@@ -1,3 +1,4 @@
+// components/SuccessNotificationBanner.jsx
 import React from "react";
 import { View, Text, Animated } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";

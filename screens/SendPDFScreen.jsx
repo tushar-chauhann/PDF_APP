@@ -14,17 +14,19 @@ import axios from "axios";
 import CustomAlert from "../components/CustomAlert";
 
 export default function SendPDFScreen({ navigation, route }) {
+  // If opened from DocumentDetailScreen (pre-attached PDF)
   const passedDocId = route?.params?.docId || null;
   const passedFileUrl = route?.params?.fileUrl || null;
   const passedFileName = route?.params?.fileName || null;
 
+  // If user opened from TAB → allow file picking
   const [file, setFile] = useState(
     passedFileUrl
       ? {
-          uri: passedFileUrl,
-          name: passedFileName,
-          type: "application/pdf",
-        }
+        uri: passedFileUrl,
+        name: passedFileName,
+        type: "application/pdf",
+      }
       : null
   );
 
@@ -38,15 +40,16 @@ export default function SendPDFScreen({ navigation, route }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
     setAlertVisible(true);
   };
 
+  // PICK PDF — Only if NOT passed from previous screen
   const pickFile = async () => {
     try {
       const res = await DocumentPicker.getDocumentAsync({
@@ -63,6 +66,7 @@ export default function SendPDFScreen({ navigation, route }) {
         type: "application/pdf",
       });
 
+      // If user picks file manually → docId null (no DB link)
       setDocId(null);
     } catch (e) {
       console.log("FILE PICK ERROR:", e);
@@ -70,10 +74,14 @@ export default function SendPDFScreen({ navigation, route }) {
   };
 
   const sendEmail = async () => {
-    if (!to || !subject || !message) {
-      showCustomAlert("Error", "Please fill all fields");
+    if (!to.trim()) {
+      showCustomAlert("Error", "Please enter recipient email");
       return;
     }
+
+    // Default subject if empty
+    const finalSubject = subject.trim() || "Document Shared via PDF Scanner";
+    const finalMessage = message.trim() || " "; // Ensure not empty string if backend rejects it but effectively empty
 
     if (!file) {
       showCustomAlert("Error", "Pick a PDF file first");
@@ -90,8 +98,8 @@ export default function SendPDFScreen({ navigation, route }) {
 
       const formData = new FormData();
       formData.append("to", to);
-      formData.append("subject", subject);
-      formData.append("message", message);
+      formData.append("subject", finalSubject);
+      formData.append("message", finalMessage);
 
       formData.append("file", {
         uri: file.uri,
@@ -160,6 +168,7 @@ export default function SendPDFScreen({ navigation, route }) {
           style={{ textAlignVertical: "top" }}
         />
 
+        {/* FILE BOX */}
         <TouchableOpacity
           onPress={!passedFileUrl ? pickFile : null}
           className="bg-gray-100 p-3 rounded-xl mb-4"
@@ -199,7 +208,7 @@ export default function SendPDFScreen({ navigation, route }) {
         title={alertTitle}
         message={alertMessage}
         onCancel={() => setAlertVisible(false)}
-        onOk={() => { 
+        onOk={() => {
           setAlertVisible(false);
           alertConfirm();
         }}

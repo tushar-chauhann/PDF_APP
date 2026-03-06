@@ -1,3 +1,4 @@
+// hooks/useDocumentStar.js
 import { ToastAndroid } from "react-native";
 
 export default function useDocumentStar(starred, setStarred, closeMenu) {

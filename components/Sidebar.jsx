@@ -13,13 +13,14 @@ import {
 import { MaterialIcons } from "@expo/vector-icons";
 import { AppContext } from "../context/AppContext";
 import AboutModal from "./AboutModal";
-import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { removeUserData } from "../utils/localStorage";
 import CustomAlert from "./CustomAlert";
 
 const { width } = Dimensions.get("window");
 const PANEL_W = width * 0.8;
+
+import { navigate, reset } from "../utils/navigationRef";
 
 export default function Sidebar({ open, onClose }) {
   const slide = useRef(new Animated.Value(-PANEL_W)).current;
@@ -29,9 +30,9 @@ export default function Sidebar({ open, onClose }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
-  const navigation = useNavigation();
+  // const navigation = useNavigation(); // REMOVED
 
   useEffect(() => {
     Animated.timing(slide, {
@@ -53,25 +54,30 @@ export default function Sidebar({ open, onClose }) {
       "Log Out",
       "Are you sure you want to log out?",
       async () => {
-        await removeUserData();
-        navigation.replace("Login");
+        // Animate closing first
+        Animated.timing(slide, {
+          toValue: -PANEL_W,
+          duration: 300,
+          useNativeDriver: true,
+        }).start(async () => {
+          await removeUserData();
+          reset("Login");
+        });
       }
     );
   };
 
   const handleAllDocumentsPress = () => {
-  onClose();
-  navigation.navigate("Tabs", {
-    screen: "Documents",
-  });
-};
-
+    onClose();
+    // Navigate to Tabs -> Documents
+    navigate("Tabs", { screen: "Documents" });
+  };
 
   const handlePremiumPress = () => {
     showCustomAlert(
       "Coming Soon",
       "Premium features will be available soon!",
-      () => {}
+      () => { }
     );
   };
 
@@ -99,163 +105,167 @@ export default function Sidebar({ open, onClose }) {
 
   const handlePrivacyPolicyPress = () => {
     onClose();
-    navigation.navigate("Policy");
+    navigate("Policy");
   };
 
   if (!open) return null;
 
   return (
-    <SafeAreaView className="absolute inset-0 z-[999999] flex-row bg-transparent">
-      <Animated.View
-        style={{ transform: [{ translateX: slide }], width: PANEL_W }}
-        className="bg-[#2F364F]"
-      >
-        {/* TOP SECTION */}
-        <View className="px-5 pt-6 pb-6">
-          <MaterialIcons name="picture-as-pdf" size={90} color="#fff" />
-          <Text className="text-white text-5xl font-bold mt-2">PDF</Text>
-
-          {/* ❌ Cross icon — GUARANTEED niche */}
-          <TouchableOpacity
-            onPress={onClose}
-            className="absolute right-4 top-6 p-2 rounded-full bg-gray-200"
-          >
-            <MaterialIcons name="close" size={24} color="#8E8E93" />
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}
+    <View className="absolute inset-0 z-[999999] flex-row bg-transparent" pointerEvents="box-none">
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <Animated.View
+          style={{ transform: [{ translateX: slide }], width: PANEL_W, zIndex: 999999, height: '100%', position: 'absolute', left: 0, top: 0 }}
+          className="bg-[#2F364F] shadow-xl"
         >
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={handleAllDocumentsPress}
-          >
-            <MaterialIcons name="folder" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              All Documents
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
+          {/* TOP SECTION */}
+          <SafeAreaView edges={['top']} className="px-5 pb-6 bg-[#2F364F]">
+            <View className="pt-4">
+              <MaterialIcons name="picture-as-pdf" size={90} color="#fff" />
+              <Text className="text-white text-5xl font-bold mt-2">PDF</Text>
 
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={() => {
-              onClose();
-              navigation.navigate("Starred");
-            }}
-          >
-            <MaterialIcons name="star" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              Starred
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
+              {/*  Cross icon — GUARANTEED niche */}
+              <TouchableOpacity
+                onPress={onClose}
+                className="absolute right-0 top-6 p-2 rounded-full bg-gray-200"
+              >
+                <MaterialIcons name="close" size={24} color="#8E8E93" />
+              </TouchableOpacity>
+            </View>
+          </SafeAreaView>
 
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={() => {
-              onClose();
-              navigation.navigate("History");
-            }}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 50 }}
           >
-            <MaterialIcons name="history" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              History
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={handlePremiumPress}
-          >
-            <MaterialIcons name="workspace-premium" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              Premium
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={handleRatePress}
-          >
-            <MaterialIcons name="star-rate" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              Rate App
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={handleSharePress}
-          >
-            <MaterialIcons name="share" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              Share App
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
-            onPress={() => setAbout(true)}
-          >
-            <MaterialIcons name="info" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              About
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-2"
-            onPress={handlePrivacyPolicyPress}
-          >
-            <MaterialIcons name="privacy-tip" size={20} color="#2F364F" />
-            <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
-              Privacy Policy
-            </Text>
-            <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
-          </TouchableOpacity>
-
-          {/* ✅ Logout SAME WIDTH as others */}
-          <View style={{ marginBottom: 100 }}>
             <TouchableOpacity
-              onPress={handleLogout}
-              className="items-center justify-center border border-white rounded-full py-3 mx-3 mt-2"
-              activeOpacity={0.8}
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={handleAllDocumentsPress}
             >
-              <Text className="text-white text-base font-semibold">
-                Log Out
+              <MaterialIcons name="folder" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                All Documents
               </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
             </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </Animated.View>
 
-      <Pressable className="flex-1 bg-black/40" onPress={onClose} />
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={() => {
+                onClose();
+                navigate("Starred");
+              }}
+            >
+              <MaterialIcons name="star" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                Starred
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
 
-      <AboutModal visible={about} onClose={() => setAbout(false)} />
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={() => {
+                onClose();
+                navigate("History");
+              }}
+            >
+              <MaterialIcons name="history" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                History
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
 
-      <CustomAlert
-        visible={alertVisible}
-        title={alertTitle}
-        message={alertMessage}
-        onCancel={() => setAlertVisible(false)}
-        onOk={() => {
-          setAlertVisible(false);
-          alertConfirm();
-        }}
-        theme={{
-          card: "#fff",
-          text: "#000",
-          subtext: "#777",
-        }}
-      />
-    </SafeAreaView>
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={handlePremiumPress}
+            >
+              <MaterialIcons name="workspace-premium" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                Premium
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={handleRatePress}
+            >
+              <MaterialIcons name="star-rate" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                Rate App
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={handleSharePress}
+            >
+              <MaterialIcons name="share" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                Share App
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-3"
+              onPress={() => setAbout(true)}
+            >
+              <MaterialIcons name="info" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                About
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row items-center bg-white rounded-3xl py-3 px-5 mb-2"
+              onPress={handlePrivacyPolicyPress}
+            >
+              <MaterialIcons name="privacy-tip" size={20} color="#2F364F" />
+              <Text className="flex-1 ml-3 text-[#2F364F] text-base font-medium">
+                Privacy Policy
+              </Text>
+              <MaterialIcons name="chevron-right" size={22} color="#2F364F" />
+            </TouchableOpacity>
+
+            {/*   Logout SAME WIDTH as others */}
+            <View className="flex-1 justify-end mb-6">
+              <TouchableOpacity
+                onPress={handleLogout}
+                className="items-center justify-center border border-white rounded-full py-3 mx-3 mt-2"
+                activeOpacity={0.8}
+              >
+                <Text className="text-white text-base font-semibold">
+                  Log Out
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </Animated.View>
+
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
+
+        <AboutModal visible={about} onClose={() => setAbout(false)} />
+
+        <CustomAlert
+          visible={alertVisible}
+          title={alertTitle}
+          message={alertMessage}
+          onCancel={() => setAlertVisible(false)}
+          onOk={() => {
+            setAlertVisible(false);
+            alertConfirm();
+          }}
+          theme={{
+            card: "#fff",
+            text: "#000",
+            subtext: "#777",
+          }}
+        />
+      </View>
+    </View>
   );
 }

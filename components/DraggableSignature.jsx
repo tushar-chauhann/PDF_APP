@@ -20,28 +20,33 @@ export default function DraggableSignature({
   onSelect,
   pdfBounds,
   hideControls,
+  isStatic = false, // Add support for static rendering (generation mode)
 }) {
+  // Debug log
+  // console.log("DraggableSig Render:", { ... }); // Comment out debug logs if strict
   const [hidden, setHidden] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  // ... (rest of state items unchanged)
   const [controlsHidden, setControlsHidden] = useState(false);
   const [controlsPosition, setControlsPosition] = useState("top");
   const signatureRef = useRef(null);
   const contentRef = useRef(null);
   const screenWidth = Dimensions.get("window").width;
   const screenHeight = Dimensions.get("window").height;
-
-  
+  // Calculate controls position based on signature position
   useEffect(() => {
     if (!signature.position || !isSelected || controlsHidden) return;
 
     const signatureX = signature.position.x;
     const signatureY = signature.position.y;
 
+    // Check if signature is near the edges of the screen
     const isNearTop = signatureY < 150;
     const isNearBottom = signatureY > screenHeight - 250;
     const isNearRight = signatureX > screenWidth - 250;
     const isNearLeft = signatureX < 150;
 
+    // Determine where to position controls
     if (isNearTop) {
       setControlsPosition("bottom");
     } else if (isNearBottom) {
@@ -51,7 +56,7 @@ export default function DraggableSignature({
     } else if (isNearLeft) {
       setControlsPosition("right");
     } else {
-      setControlsPosition("top"); 
+      setControlsPosition("top");
     }
   }, [
     signature.position,
@@ -61,67 +66,130 @@ export default function DraggableSignature({
     screenHeight,
   ]);
 
-  
-const panResponder = useMemo(() => {
-  return PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: () => {
-      onSelect?.(signature.id);
-      setIsDragging(true);
-      setControlsHidden(false);
-    },
-    onPanResponderMove: (_, gestureState) => {
-      if (!isDragging) return;
+  // const panResponder = useMemo(
+  //   () =>
+  //     PanResponder.create({
+  //       onStartShouldSetPanResponder: () => true,
+  //       onPanResponderGrant: () => {
+  //         onSelect?.(signature.id);
+  //         setIsDragging(true);
+  //         // Show controls again when signature is clicked/tapped
+  //         setControlsHidden(false);
+  //       },
+  //       onPanResponderMove: (_, gestureState) => {
+  //         if (isDragging) {
+  //           const isCircleStamp =
+  //             isTextStamp && isTextStamp.stampStyle === "circle";
 
-      const isCircleStamp = isTextStamp && isTextStamp.stampStyle === "circle";
-      let contentWidth = 280 * (signature.scale ?? 1);
-      let contentHeight = 90 * (signature.scale ?? 1);
+  //           // Calculate actual content dimensions instead of using fixed box sizes
+  //           let contentWidth = 280 * (signature.scale ?? 1);
+  //           let contentHeight = 90 * (signature.scale ?? 1);
 
-      if (isCircleStamp) {
-        contentWidth = 200 * (signature.scale ?? 1);
-        contentHeight = 200 * (signature.scale ?? 1);
-      } else if (isImageStamp) {
-        contentWidth = 280 * (signature.scale ?? 1);
-        contentHeight = 90 * (signature.scale ?? 1);
-      }
+  //           if (isCircleStamp) {
+  //             contentWidth = 200 * (signature.scale ?? 1);
+  //             contentHeight = 200 * (signature.scale ?? 1);
+  //           } else if (isImageStamp) {
+  //             // For images, we'll use the actual image aspect ratio
+  //             // This would need image dimensions which we don't have
+  //             // Using the fixed box size as fallback
+  //             contentWidth = 280 * (signature.scale ?? 1);
+  //             contentHeight = 90 * (signature.scale ?? 1);
+  //           }
 
-      let newX = (signature.position?.x ?? 0) + gestureState.dx;
-      let newY = (signature.position?.y ?? 0) + gestureState.dy;
+  //           let newX = (signature.position?.x ?? 0) + gestureState.dx;
+  //           let newY = (signature.position?.y ?? 0) + gestureState.dy;
 
-      let clampedX = newX;
-      let clampedY = newY;
-      if (pdfBounds && typeof pdfBounds.width === "number" && typeof pdfBounds.height === "number") {
-        clampedX = Math.max(0, clampedX);
-        clampedX = Math.min(Math.max(0, pdfBounds.width - contentWidth), clampedX);
-        clampedY = Math.max(0, clampedY);
-        clampedY = Math.min(Math.max(0, pdfBounds.height - contentHeight), clampedY);
-      }
+  //           if (pdfBounds) {
+  //             newX = Math.max(0, newX);
+  //             newX = Math.min(pdfBounds.width - contentWidth, newX);
+  //             newY = Math.max(0, newY);
+  //             newY = Math.min(pdfBounds.height - contentHeight, newY);
+  //           }
 
-      let normX = 0;
-      let normY = 0;
-      if (pdfBounds && pdfBounds.width && pdfBounds.height) {
-        normX = Math.max(0, Math.min(1, clampedX / pdfBounds.width));
-        normY = Math.max(0, Math.min(1, clampedY / pdfBounds.height));
-      } else {
-        normX = Math.max(0, Math.min(1, clampedX / screenWidth));
-        normY = Math.max(0, Math.min(1, clampedY / screenHeight));
-      }
+  //           onChange?.({ 
+  //             ...signature,
+  //             position: { x: newX, y: newY }, 
+  //           });
+  //         }
+  //       },
+  //       onPanResponderRelease: () => {
+  //         setIsDragging(false);
+  //       },
+  //     }),
+  //   [signature, onChange, onSelect, isDragging, pdfBounds]
+  // );
 
-      onChange?.({
-        ...signature,
-        position: { x: Math.round(clampedX), y: Math.round(clampedY) },
-        normX,
-        normY,
-      });
-    },
-    onPanResponderRelease: () => {
-      setIsDragging(false);
-    },
-    onPanResponderTerminate: () => {
-      setIsDragging(false);
-    },
-  });
-}, [signature, onChange, onSelect, isDragging, pdfBounds, isTextStamp, isImageStamp, screenWidth, screenHeight]);
+
+  // -------------------- REPLACE panResponder with this --------------------
+  const panResponder = useMemo(() => {
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        onSelect?.(signature.id);
+        setIsDragging(true);
+        setControlsHidden(false);
+      },
+      onPanResponderMove: (_, gestureState) => {
+        // Use the latest signature prop (closing over it from dependencies)
+        // and only do work while dragging
+        if (!isDragging) return;
+
+        // Determine the content size (Rectangle for normal, Circle for circle stamp)
+        const isCircleStamp = isTextStamp && isTextStamp.stampStyle === "circle";
+        let contentWidth = 280 * (signature.scale ?? 1);
+        let contentHeight = 100 * (signature.scale ?? 1);
+
+        if (isCircleStamp) {
+          contentWidth = 200 * (signature.scale ?? 1);
+          contentHeight = 200 * (signature.scale ?? 1);
+        } else if (isImageStamp) {
+          contentWidth = 200 * (signature.scale ?? 1);
+          contentHeight = 200 * (signature.scale ?? 1);
+        }
+
+        // Calculate new absolute on-screen position
+        let newX = (signature.position?.x ?? 0) + gestureState.dx;
+        let newY = (signature.position?.y ?? 0) + gestureState.dy;
+
+        // If pdfBounds provided, clamp within it
+        let clampedX = newX;
+        let clampedY = newY;
+        if (pdfBounds && typeof pdfBounds.width === "number" && typeof pdfBounds.height === "number") {
+          clampedX = Math.max(0, clampedX);
+          clampedX = Math.min(Math.max(0, pdfBounds.width - contentWidth), clampedX);
+          clampedY = Math.max(0, clampedY);
+          clampedY = Math.min(Math.max(0, pdfBounds.height - contentHeight), clampedY);
+        }
+
+        // Compute normalized coordinates relative to pdfBounds (if available), otherwise fallback to screen dims
+        let normX = 0;
+        let normY = 0;
+        if (pdfBounds && pdfBounds.width && pdfBounds.height) {
+          normX = Math.max(0, Math.min(1, clampedX / pdfBounds.width));
+          normY = Math.max(0, Math.min(1, clampedY / pdfBounds.height));
+        } else {
+          // graceful fallback: use window size so we still return something sensible
+          normX = Math.max(0, Math.min(1, clampedX / screenWidth));
+          normY = Math.max(0, Math.min(1, clampedY / screenHeight));
+        }
+
+        // Update parent with both absolute position (for UI) and normalized coords (for pdf-lib)
+        onChange?.({
+          ...signature,
+          position: { x: Math.round(clampedX), y: Math.round(clampedY) },
+          normX,
+          normY,
+        });
+      },
+      onPanResponderRelease: () => {
+        setIsDragging(false);
+      },
+      onPanResponderTerminate: () => {
+        setIsDragging(false);
+      },
+    });
+  }, [signature, onChange, onSelect, isDragging, pdfBounds, isTextStamp, isImageStamp, screenWidth, screenHeight]);
+
 
 
   const rawSig = signature?.signature;
@@ -135,7 +203,7 @@ const panResponder = useMemo(() => {
         try {
           const parsed = JSON.parse(trimmed);
           if (parsed?.type === "stamp") return parsed;
-        } catch {}
+        } catch { }
       }
     }
     return null;
@@ -314,15 +382,15 @@ const panResponder = useMemo(() => {
     const authorFontSize = getTextSize(authorName, 20, 12) * scale;
 
     return (
-      <View ref={contentRef} style={{ alignItems: "flex-start" }}>
+      <View ref={contentRef} style={{ alignItems: "center" }}>
         <View
           style={{
             borderWidth: 2 * scale,
             borderStyle: "solid",
             borderColor: color,
-            padding: 12 * scale,
+            padding: 16 * scale,
             minWidth: 280 * scale,
-            minHeight: 80 * scale,
+            minHeight: 100 * scale,
             backgroundColor: "transparent",
             position: "relative",
           }}
@@ -335,10 +403,10 @@ const panResponder = useMemo(() => {
               textAlign: "left",
               position: "absolute",
               top: 8 * scale,
-              left: 12 * scale,
-              right: 12 * scale,
+              left: 8 * scale,
+              right: 8 * scale,
             }}
-            numberOfLines={1}
+            numberOfLines={2}
             ellipsizeMode="tail"
           >
             {companyName}
@@ -352,9 +420,9 @@ const panResponder = useMemo(() => {
               textAlign: "right",
               position: "absolute",
               bottom: 8 * scale,
-              right: 12 * scale,
+              right: 8 * scale,
             }}
-            numberOfLines={1}
+            numberOfLines={2}
             ellipsizeMode="tail"
           >
             {authorName}
@@ -407,9 +475,11 @@ const panResponder = useMemo(() => {
       const { status } = await MediaLibrary.requestPermissionsAsync();
 
       if (status !== "granted") {
+        // User explicitly denied permission
         return;
       }
 
+      // Proceed with download operations
       const uri = await captureRef(signatureRef, {
         format: "png",
         quality: 1,
@@ -421,6 +491,7 @@ const panResponder = useMemo(() => {
 
       ToastAndroid.show("Signature downloaded to gallery", ToastAndroid.SHORT);
     } catch (error) {
+      // Check if error is related to permission
       const errorMessage = error.message || error.toString();
       const isPermissionError =
         errorMessage.includes("grant") ||
@@ -432,6 +503,7 @@ const panResponder = useMemo(() => {
         console.error("Download error:", error);
         ToastAndroid.show("Download failed", ToastAndroid.SHORT);
       }
+      // Silent handling for permission errors
     }
   };
 
@@ -444,6 +516,7 @@ const panResponder = useMemo(() => {
   const isCircleStamp = isTextStamp && isTextStamp.stampStyle === "circle";
   const showControls = isSelected && !hideControls && !controlsHidden;
 
+  // Determine controls position style
   const getControlsPositionStyle = () => {
     switch (controlsPosition) {
       case "bottom":
@@ -462,7 +535,7 @@ const panResponder = useMemo(() => {
           top: "5%",
           transform: [{ translateY: -50 }],
         };
-      default: 
+      default: // top
         return { bottom: "100%", marginBottom: 8, left: 0 };
     }
   };
@@ -471,24 +544,28 @@ const panResponder = useMemo(() => {
     <View
       {...panResponder.panHandlers}
       style={{
-        position: "absolute",
-        left: signature.position?.x ?? 0,
-        top: signature.position?.y ?? 0,
+        position: isStatic ? "relative" : "absolute",
+        left: isStatic ? undefined : (signature.position?.x ?? 0),
+        top: isStatic ? undefined : (signature.position?.y ?? 0),
         transform: [{ rotate: `${signature.rotate ?? 0}deg` }],
         zIndex: isSelected ? 1000 : 999,
+        alignSelf: isStatic ? "flex-start" : undefined, // Ensure it doesn't stretch
       }}
     >
+      {/* FIXED: Border now wraps only the content */}
       <View
         ref={signatureRef}
         style={{
-          borderWidth: showControls ? 1 : 0,
+          borderWidth: showControls ? 0.5 : 0,
           borderColor: showControls ? "#007AFF" : "transparent",
           borderRadius: 8,
           alignSelf: "flex-start",
+          justifyContent: "center",
+          alignItems: "center",
         }}
       >
         {isTextStamp ? (
-          <View className="flex-1 justify-center items-center">
+          <View className="justify-center items-center">
             {isCircleStamp
               ? renderCircularStamp(isTextStamp, signature.scale ?? 1)
               : renderNormalStamp(isTextStamp, signature.scale ?? 1)}
@@ -498,8 +575,8 @@ const panResponder = useMemo(() => {
             source={imageSource}
             resizeMode="contain"
             style={{
-              width: 280 * (signature.scale ?? 1),
-              height: 90 * (signature.scale ?? 1),
+              width: 200 * (signature.scale ?? 1),
+              height: 200 * (signature.scale ?? 1),
             }}
           />
         ) : (

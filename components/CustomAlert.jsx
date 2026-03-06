@@ -1,3 +1,4 @@
+// components/CustomAlert.jsx
 import React from "react";
 import { Modal, View, Text, TouchableOpacity } from "react-native";
 
@@ -11,6 +12,7 @@ export default function CustomAlert({
 }) {
   if (!visible) return null;
 
+  // fallback primary color (same deep navy used in your tab bar)
   const primary = theme.primary || theme.accent || "#2F364F";
   const cardBg = theme.card || "#FFFFFF";
   const textColor = theme.text || "#111";

@@ -1,3 +1,4 @@
+// Utility to build final HTML for Print.printToFileAsync
 export function buildPDFHtml(pagesHtml) {
   return `<!DOCTYPE html>
 <html>

@@ -13,6 +13,9 @@ import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { API_BASE_URL } from "@env";
 import CustomAlert from "../components/CustomAlert";
+import SafeScreen from "../components/SafeScreen";
+
+
 
 export default function SignupScreen({ navigation }) {
   const [name, setName] = useState("");
@@ -25,14 +28,17 @@ export default function SignupScreen({ navigation }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
     setAlertVisible(true);
   };
+
+
 
   const handleSignup = async () => {
     if (!email || !password || !confirmPassword) {
@@ -51,11 +57,13 @@ export default function SignupScreen({ navigation }) {
         password,
       });
 
-      const backendMessage = res.data?.message || "OTP sent to your email";
+      const backendMessage =
+        res.data?.message || "OTP sent to your email";
 
       showCustomAlert("Success", backendMessage, () => {
         navigation.navigate("OTP", { email, isSignup: true });
       });
+
     } catch (err) {
       console.log("Signup error:", err.response?.data || err.message);
 
@@ -71,96 +79,118 @@ export default function SignupScreen({ navigation }) {
     }
   };
 
+
+
   return (
-    <>
+    <SafeScreen>
       <ScrollView contentContainerStyle={styles.container}>
-
-        <Text style={styles.title}>Let's Get Started!</Text>
-        <Text style={styles.subtitle}>Create your new account</Text>
-
-        <View style={styles.inputContainer}>
-          <TextInput
-            placeholder="Name"
-            placeholderTextColor="#A1A1AA"
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-          />
-
-          <TextInput
-            placeholder="Email Address"
-            placeholderTextColor="#A1A1AA"
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-          />
-
-          <View style={styles.passwordContainer}>
-            <TextInput
-              placeholder="Password"
-              placeholderTextColor="#A1A1AA"
-              secureTextEntry={!showPassword}
-              style={styles.passwordInput}
-              value={password}
-              onChangeText={setPassword}
-            />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-              <Ionicons
-                name={showPassword ? "eye-off" : "eye"}
-                size={20}
-                color="#A1A1AA"
-              />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.passwordContainer}>
-            <TextInput
-              placeholder="Confirm Password"
-              placeholderTextColor="#A1A1AA"
-              secureTextEntry={!showConfirmPassword}
-              style={styles.passwordInput}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-            />
-            <TouchableOpacity
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-            > 
-              <Ionicons
-                name={showConfirmPassword ? "eye-off" : "eye"}
-                size={20}
-                color="#A1A1AA"
-              />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <Text style={styles.termsText}>
-          By creating an account, you agree to our{" "}
-          <Text style={styles.linkText}>Terms and Privacy Policy</Text>
-        </Text>
-
-        <TouchableOpacity
-          style={[styles.createButton, loading && { opacity: 0.7 }]}
-          onPress={handleSignup}
-          disabled={loading}
-        >
-          <Text style={styles.createText}>
-            {loading ? "Creating..." : "Create Account"}
-          </Text>
-        </TouchableOpacity>
-
-        <View style={styles.orContainer}>
-          <View style={styles.line} />
-          <Text style={styles.orText}>or</Text>
-          <View style={styles.line} />
-        </View>
-
-        <View style={styles.bottomContainer}>
-          <Text style={styles.bottomText}>Already have an account? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-            <Text style={styles.signinText}>Sign in</Text>
+        <View style={{ maxWidth: 450, width: '100%', alignSelf: 'center' }}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+          >
+            <Ionicons name="chevron-back" size={24} color="black" />
           </TouchableOpacity>
+
+          <Text style={styles.title}>Let's Get Started!</Text>
+          <Text style={styles.subtitle}>Create your new account</Text>
+
+          <View style={styles.inputContainer}>
+            <TextInput
+              placeholder="Name"
+              placeholderTextColor="#A1A1AA"
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+            />
+
+            <TextInput
+              placeholder="Email Address"
+              placeholderTextColor="#A1A1AA"
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+            />
+
+            <View style={styles.passwordContainer}>
+              <TextInput
+                placeholder="Password"
+                placeholderTextColor="#A1A1AA"
+                secureTextEntry={!showPassword}
+                style={styles.passwordInput}
+                value={password}
+                onChangeText={setPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <Ionicons
+                  name={showPassword ? "eye-off" : "eye"}
+                  size={20}
+                  color="#A1A1AA"
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.passwordContainer}>
+              <TextInput
+                placeholder="Confirm Password"
+                placeholderTextColor="#A1A1AA"
+                secureTextEntry={!showConfirmPassword}
+                style={styles.passwordInput}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+              >
+                <Ionicons
+                  name={showConfirmPassword ? "eye-off" : "eye"}
+                  size={20}
+                  color="#A1A1AA"
+                />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <Text style={styles.termsText}>
+            By creating an account, you agree to our{" "}
+            <Text style={styles.linkText}>Terms and Privacy Policy</Text>
+          </Text>
+
+          <TouchableOpacity
+            style={[styles.createButton, loading && { opacity: 0.7 }]}
+            onPress={handleSignup}
+            disabled={loading}
+          >
+            <Text style={styles.createText}>
+              {loading ? "Creating..." : "Create Account"}
+            </Text>
+          </TouchableOpacity>
+
+          <View style={styles.orContainer}>
+            <View style={styles.line} />
+            <Text style={styles.orText}>or</Text>
+            <View style={styles.line} />
+          </View>
+
+          <TouchableOpacity style={styles.googleButton}>
+            <Image
+              source={{
+                uri: "https://img.icons8.com/color/48/000000/google-logo.png",
+              }}
+              style={styles.googleIcon}
+            />
+            <Text style={styles.googleText}>Sign in with Google</Text>
+          </TouchableOpacity>
+
+          <View style={styles.bottomContainer}>
+            <Text style={styles.bottomText}>Already have an account? </Text>
+            <TouchableOpacity onPress={() => navigation.navigate("Login")}>
+              <Text style={styles.signinText}>Sign in</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
 
@@ -179,7 +209,11 @@ export default function SignupScreen({ navigation }) {
           subtext: "#777",
         }}
       />
-    </>
+
+
+
+
+    </SafeScreen>
   );
 }
 
@@ -188,16 +222,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 20, // Reduced from 60
     paddingBottom: 40,
   },
-  backBtn: { position: "absolute", top: 60, left: 24 },
-  title: {
-    fontSize: 26,
-    fontWeight: "600",
-    textAlign: "center",
-    color: "#000",
-  },
+  backBtn: { marginBottom: 20, alignSelf: 'flex-start' },
+  title: { fontSize: 26, fontWeight: "600", textAlign: "center", color: "#000" },
   subtitle: { textAlign: "center", color: "#666", marginTop: 4, fontSize: 14 },
   inputContainer: { marginTop: 40, gap: 16 },
   input: {
@@ -252,13 +281,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginTop: 24,
   },
+  googleIcon: { width: 20, height: 20, marginRight: 8 },
+  googleText: { fontSize: 15, color: "#333" },
+  bottomContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 36,
+  },
   bottomText: { color: "#8E8E93", fontSize: 14 },
   signinText: { color: "#2F364F", fontWeight: "600", fontSize: 14 },
-  bottomContainer: {
-  flexDirection: "row",
-  justifyContent: "center",
-  alignItems: "center",
-  marginBottom: 10,
-},
-
 });

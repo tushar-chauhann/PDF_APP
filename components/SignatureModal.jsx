@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, Modal, ScrollView } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Modal,
+  Alert,
+  Image,
+  ActivityIndicator,
+  ScrollView,
+} from "react-native";
+import Signature from "react-native-signature-canvas";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { WebView } from "react-native-webview";
-import axios from "axios";
+import * as FileSystem from "expo-file-system";
 import CustomAlert from "./CustomAlert";
 
 import TypeTab from "./TypeTab";
@@ -13,9 +23,22 @@ import useSignatureWebEngine from "../hooks/useSignatureWebEngine";
 
 import { fonts } from "./signature/fonts";
 
-export default function SignatureModal({ visible, onClose, onSave }) {
+export default function SignatureModal({ visible, onClose, onSave, theme = {} }) {
   const [tab, setTab] = useState("type");
-  const [color, setColor] = useState("#000000");
+  const [color, setColor] = useState("#000000"); // Keep black as default ink for now, or use theme.text if preferred for signature color
+  // ... (rest of state items unchanged)
+  // Note: I am NOT replacing all hooks, just the top imports and SignatureModal definition start to avoid erasing hooks.
+  // Wait, I need to match carefully.
+  // I will replace from imports down to processSignatureImage end if possible, or do two replaces.
+  // Let's replace just imports first.
+
+  // ... (rest of state items unchanged)
+
+  // Note: For brevity in this replacement, assume state hooks are same as original. 
+  // I will just replace the render part mostly or the whole file if safe. 
+  // Given complexity, I will try to map the top signature and render function. 
+  // But since I need to keep state, I'll use the original state setup.
+
   const [width, setWidth] = useState(4);
 
   const [typedText, setTypedText] = useState("");
@@ -29,7 +52,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
   const [signatureStyle, setSignatureStyle] = useState({
     penColor: "#000000",
@@ -37,6 +60,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
     maxWidth: 4,
     dotSize: 4,
   });
+
   const signatureCacheRef = useRef({
     data: "",
     color: "#000000",
@@ -49,6 +73,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
 
   const webviewRef = useRef(null);
 
+  // ------------------ Extracted into Hook ------------------
   const { webviewHtml, runWebTask, onWebViewMessage } = useSignatureWebEngine(
     webviewRef,
     onSave,
@@ -58,8 +83,9 @@ export default function SignatureModal({ visible, onClose, onSave }) {
     setProcessedImage,
     setIsProcessing
   );
+  // ----------------------------------------------------------
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
@@ -69,15 +95,14 @@ export default function SignatureModal({ visible, onClose, onSave }) {
   const processSignatureImage = async (uri) => {
     setIsProcessing(true);
     try {
-      const response = await axios.get(uri, { responseType: "arraybuffer" });
-
-      const base64data = `data:image/png;base64,${Buffer.from(
-        response.data,
-        "binary"
-      ).toString("base64")}`;
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      const base64data = `data:image/png;base64,${base64}`;
 
       runWebTask("removeBg", { src: base64data });
     } catch (error) {
+      console.error("Bg removal failed:", error);
       setIsProcessing(false);
       setProcessedImage(uri);
     }
@@ -93,11 +118,12 @@ export default function SignatureModal({ visible, onClose, onSave }) {
       return;
     }
     const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: [ImagePicker.MediaType.Images],
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 1,
       allowsEditing: true,
-      aspect: [4, 1],
+      // aspect: [4, 1], // Removed for freeform cropping
     });
+
     if (!r.canceled) {
       setPickedUri(r.assets[0].uri);
       setProcessedImage(null);
@@ -114,7 +140,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
     const r = await ImagePicker.launchCameraAsync({
       quality: 1,
       allowsEditing: true,
-      aspect: [4, 1],
+      // aspect: [4, 1], // Removed for freeform cropping
     });
     if (!r.canceled) {
       setPickedUri(r.assets[0].uri);
@@ -150,6 +176,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
         width: 1400,
         height: 500,
       });
+
       return;
     }
 
@@ -226,6 +253,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
 
   useEffect(() => {
     if (!visible) return;
+
     setTab("type");
     setColor("#000000");
     setWidth(4);
@@ -263,16 +291,24 @@ export default function SignatureModal({ visible, onClose, onSave }) {
           }}
         />
 
-        <View className="w-[94%] h-[85%] bg-white rounded-2xl overflow-hidden">
-          <View className="flex-row items-center justify-between px-3 py-2 border-b border-black/10">
-            <Text className="text-base font-bold text-black">
+        <View
+          className="w-[94%] h-[85%] rounded-2xl overflow-hidden"
+          style={{ backgroundColor: theme.card || "#fff" }}
+        >
+          {/* Header */}
+          <View
+            className="flex-row items-center justify-between px-3 py-2 border-b"
+            style={{ borderColor: theme.border || "rgba(0,0,0,0.1)" }}
+          >
+            <Text className="text-base font-bold" style={{ color: theme.text }}>
               Create signature
             </Text>
             <TouchableOpacity onPress={onClose} className="p-1">
-              <MaterialIcons name="close" size={24} color="#111" />
+              <MaterialIcons name="close" size={24} color={theme.icon || "#111"} />
             </TouchableOpacity>
           </View>
 
+          {/* Tabs */}
           <View className="px-3 py-2">
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View className="flex-row gap-2">
@@ -285,19 +321,19 @@ export default function SignatureModal({ visible, onClose, onSave }) {
                   <TouchableOpacity
                     key={t.key}
                     onPress={() => setTab(t.key)}
-                    className={`flex-row items-center px-3 py-2 rounded-xl ${
-                      tab === t.key ? "bg-blue-50" : "bg-gray-100"
-                    }`}
+                    className={`flex-row items-center px-3 py-2 rounded-xl`}
+                    style={{
+                      backgroundColor: tab === t.key ? theme.secondary + "20" : theme.background, // 20 opacity for active
+                    }}
                   >
                     <MaterialIcons
                       name={t.icon}
                       size={18}
-                      color={tab === t.key ? "#2563eb" : "#666"}
+                      color={tab === t.key ? theme.secondary : theme.subtext}
                     />
                     <Text
-                      className={`ml-1 text-sm ${
-                        tab === t.key ? "text-blue-600" : "text-gray-700"
-                      }`}
+                      className={`ml-1 text-sm`}
+                      style={{ color: tab === t.key ? theme.secondary : theme.text }}
                     >
                       {t.label}
                     </Text>
@@ -307,6 +343,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
             </ScrollView>
           </View>
 
+          {/* CONTENT */}
           <View className="flex-1 px-3 pb-2">
             {tab === "type" && (
               <TypeTab
@@ -318,6 +355,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
                 setFontIdx={setFontIdx}
                 handleSave={handleSave}
                 clearAll={clearAll}
+                theme={theme}
               />
             )}
 
@@ -333,6 +371,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
                 handleSignatureEnd={handleSignatureEnd}
                 handleSave={handleSave}
                 clearAll={clearAll}
+                theme={theme}
               />
             )}
 
@@ -346,6 +385,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
                 pickedUri={pickedUri}
                 handleSave={handleSave}
                 clearAll={clearAll}
+                theme={theme}
               />
             )}
           </View>
@@ -360,11 +400,7 @@ export default function SignatureModal({ visible, onClose, onSave }) {
           setAlertVisible(false);
           alertConfirm();
         }}
-        theme={{
-          card: "#fff",
-          text: "#000",
-          subtext: "#777",
-        }}
+        theme={theme}
       />
     </Modal>
   );

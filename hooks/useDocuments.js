@@ -1,6 +1,7 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useCallback } from "react";
 import { AppContext } from "../context/AppContext";
 import { getMappedDocuments } from "../utils/api";
+import { useFocusEffect } from "@react-navigation/native";
 
 export default function useDocuments() {
   const { setDocs } = useContext(AppContext);
@@ -19,23 +20,32 @@ export default function useDocuments() {
 
       const { mapped, counts } = await getMappedDocuments();
 
-      setDraftCount(counts.draft || 0);
-      setSentCount(counts.sent || 0);
-      setReceivedCount(counts.received || 0);
-      setCompletedCount(counts.completed || 0);
+      // Set counts (will be 0 if user not logged in)
+      setDraftCount(counts?.draft || 0);
+      setSentCount(counts?.sent || 0);
+      setReceivedCount(counts?.received || 0);
+      setCompletedCount(counts?.completed || 0);
 
-      setDocs(mapped);
-      setFilteredDocs(mapped);
+      // Set documents (will be empty array if user not logged in)
+      setDocs(mapped || []);
+      setFilteredDocs(mapped || []);
     } catch (e) {
-      console.log("❌ useDocuments fetch error:", e);
+      // Silently handle errors - getMappedDocuments already logs if needed
+      setDocs([]);
+      setFilteredDocs([]);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchDocs();
-  }, []);
+  /* ---------------------------------------------
+     FETCH DOCS ON FOCUS
+  --------------------------------------------- */
+  useFocusEffect(
+    useCallback(() => {
+      fetchDocs();
+    }, [])
+  );
 
   return {
     loading,

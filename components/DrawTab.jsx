@@ -12,58 +12,66 @@ export default function DrawTab({
   handleSignatureOK,
   handleSignatureEnd,
   clearAll,
-  handleSave
+  handleSave,
+  theme = {}
 }) {
   return (
     <View className="flex-1">
       <View className="flex-row items-center mb-2">
-        <Text className="text-xs font-semibold mr-2 text-black">Color:</Text>
+        <Text className="text-xs font-semibold mr-2" style={{ color: theme.text }}>Color:</Text>
         {["#000000", "#2563eb", "#ef4444", "#10b981"].map((c) => (
           <TouchableOpacity
             key={c}
             onPress={() => setColor(c)}
-            className={`w-7 h-7 rounded-full mr-2 ${
-              color === c ? "border-2 border-blue-600" : "border border-black/10"
-            }`}
-            style={{ backgroundColor: c }}
+            className={`w-7 h-7 rounded-full mr-2`}
+            style={{
+              backgroundColor: c,
+              borderColor: color === c ? theme.secondary : theme.border,
+              borderWidth: color === c ? 2 : 1
+            }}
           />
         ))}
       </View>
 
       <View className="flex-row items-center mb-2 space-x-2">
-        <Text className="text-xs font-semibold text-black">Width:</Text>
+        <Text className="text-xs font-semibold" style={{ color: theme.text }}>Width:</Text>
 
-        <View className="flex-1 h-2 bg-gray-300 rounded-full overflow-hidden">
+        <View className="flex-1 h-2 rounded-full overflow-hidden" style={{ backgroundColor: theme.border }}>
           <View
-            className="h-2 bg-blue-600"
-            style={{ width: `${(width / 10) * 100}%` }}
+            className="h-2"
+            style={{ width: `${(width / 10) * 100}%`, backgroundColor: theme.secondary || "#2563eb" }}
           />
         </View>
 
         <TouchableOpacity
           onPress={() => setWidth(Math.max(1, width - 1))}
-          className="px-2 py-1 bg-gray-200 rounded"
+          className="px-2 py-1 rounded"
+          style={{ backgroundColor: theme.background }}
         >
-          <Text className="text-black">-</Text>
+          <Text style={{ color: theme.text }}>-</Text>
         </TouchableOpacity>
 
-        <Text className="text-xs text-black">{width}px</Text>
+        <Text className="text-xs" style={{ color: theme.text }}>{width}px</Text>
 
         <TouchableOpacity
           onPress={() => setWidth(Math.min(10, width + 1))}
-          className="px-2 py-1 bg-gray-200 rounded"
+          className="px-2 py-1 rounded"
+          style={{ backgroundColor: theme.background }}
         >
-          <Text className="text-black">+</Text>
+          <Text style={{ color: theme.text }}>+</Text>
         </TouchableOpacity>
       </View>
 
-      <View className="flex-1 border border-black/10 rounded-xl overflow-hidden bg-white">
+      <View
+        className="flex-1 border rounded-xl overflow-hidden"
+        style={{ borderColor: theme.border, backgroundColor: "#fff" }} // Keep signature bg white for contrast or create a specific canvas color if needed
+      >
         <Signature
           key={`signature-${color}-${width}`}
           ref={padRef}
           onOK={handleSignatureOK}
           onEnd={handleSignatureEnd}
-          onEmpty={() => {}}
+          onEmpty={() => { }}
           webStyle={`
             .m-signature-pad--footer{display:none}
             .m-signature-pad{box-shadow:none;border:0}
@@ -83,14 +91,16 @@ export default function DrawTab({
       <View className="flex-row justify-between mt-2">
         <TouchableOpacity
           onPress={clearAll}
-          className="px-4 py-2 bg-gray-200 rounded-xl"
+          className="px-4 py-2 rounded-xl"
+          style={{ backgroundColor: theme.background || "#e5e7eb" }}
         >
-          <Text className="font-semibold text-black">Clear</Text>
+          <Text className="font-semibold" style={{ color: theme.text }}>Clear</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleSave}
-          className="px-4 py-2 bg-green-600 rounded-xl"
+          className="px-4 py-2 rounded-xl"
+          style={{ backgroundColor: theme.secondary || "#059669" }}
         >
           <Text className="text-white font-bold">Save</Text>
         </TouchableOpacity>

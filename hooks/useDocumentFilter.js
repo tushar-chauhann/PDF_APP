@@ -16,7 +16,7 @@ export default function useDocumentFilter(docs, activeCategory, searchQuery) {
     } else if (category === "Sent") {
       base = base.filter((d) => d.status === "sent");
     } else if (category === "Received") {
-      base = base.filter((d) => d.status === "received");
+      base = base.filter((d) => d.status === "received" || d.status === "pending");
     } else if (category === "Completed") {
       base = base.filter((d) => d.status === "completed");
     }

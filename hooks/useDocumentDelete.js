@@ -1,14 +1,10 @@
+// hooks/useDocumentDelete.js
 import { ToastAndroid } from "react-native";
 import * as FileSystem from "expo-file-system";
 import axios from "axios";
 import { BASE_URL } from "../config";
 
-export default function useDocumentDelete(
-  docs,
-  setDocs,
-  setFilteredDocs,
-  closeMenu
-) {
+export default function useDocumentDelete(docs, setDocs, setFilteredDocs, closeMenu) {
   const handleDelete = async (item) => {
     try {
       const fileUri = FileSystem.documentDirectory + "userdata.json";
@@ -33,7 +29,8 @@ export default function useDocumentDelete(
       ToastAndroid.show("Deleted successfully ✅", ToastAndroid.SHORT);
       closeMenu();
     } catch (err) {
-      ToastAndroid.show("Delete failed ❌", ToastAndroid.SHORT);
+      console.log("Delete error:", err?.response?.data || err.message);
+      ToastAndroid.show("Delete failed    ", ToastAndroid.SHORT);
     }
   };
 

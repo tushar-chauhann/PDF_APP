@@ -12,8 +12,11 @@ export default function usePDFActions({
   totalPages,
   currentPage,
   setCurrentPage,
+  safeCurrentPage,
   signatures,
   filename,
+  setFilename,
+  hideSignatureControls,
   setHideSignatureControls,
   route,
   navigation,
@@ -21,6 +24,9 @@ export default function usePDFActions({
   const [isSaving, setIsSaving] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
 
+  // -------------------------------
+  // GENERATE SIGNED PDF
+  // -------------------------------
   const generateSignedPDF = async () => {
     try {
       setHideSignatureControls(true);
@@ -72,6 +78,7 @@ export default function usePDFActions({
         margins: { left: 0, top: 0, right: 0, bottom: 0 },
       });
 
+      // Backend callback
       if (route?.params?.onSigned) {
         await route?.params?.onSigned(signatures);
       }
@@ -85,6 +92,9 @@ export default function usePDFActions({
     }
   };
 
+  // -------------------------------
+  // Save to device
+  // -------------------------------
   const handleSaveToDevice = async (customFilename = null) => {
     setIsSaving(true);
 
@@ -139,6 +149,9 @@ export default function usePDFActions({
     }
   };
 
+  // -------------------------------
+  // SHARE PDF
+  // -------------------------------
   const handleShare = async () => {
     setIsSaving(true);
 
@@ -160,6 +173,9 @@ export default function usePDFActions({
     }
   };
 
+  // -------------------------------
+  // PRINT
+  // -------------------------------
   const handlePrint = async () => {
     setIsSaving(true);
 
@@ -178,6 +194,9 @@ export default function usePDFActions({
     }
   };
 
+  // -------------------------------
+  // PDF → Word
+  // -------------------------------
   const convertPDFToWord = async () => {
     setIsConverting(true);
 
@@ -276,6 +295,9 @@ export default function usePDFActions({
     }
   };
 
+  // -------------------------------
+  // PDF → Images
+  // -------------------------------
   const convertPDFToImages = async () => {
     try {
       ToastAndroid.show("Converting PDF to Images...", ToastAndroid.SHORT);
@@ -319,6 +341,9 @@ export default function usePDFActions({
     }
   };
 
+  // -------------------------------
+  // PDF → ZIP
+  // -------------------------------
   const convertPDFToZip = async () => {
     setIsConverting(true);
 

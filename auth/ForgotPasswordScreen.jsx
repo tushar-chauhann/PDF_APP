@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { API_BASE_URL } from "@env";
 import CustomAlert from "../components/CustomAlert";
+import SafeScreen from "../components/SafeScreen";
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [email, setEmail] = useState("");
@@ -24,9 +25,9 @@ export default function ForgotPasswordScreen({ navigation }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
@@ -61,65 +62,71 @@ export default function ForgotPasswordScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeScreen>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 0}
       >
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerStyle={{ flexGrow: 1, backgroundColor: "#FFFFFF" }}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backBtn}
-          >
-            <Ionicons name="chevron-back" size={24} color="black" />
-          </TouchableOpacity>
+          <View style={{ maxWidth: 450, width: '100%', alignSelf: 'center' }}>
+            <View style={styles.headerSection}>
+              <TouchableOpacity
+                onPress={() => navigation.goBack()}
+                style={styles.backBtn}
+              >
+                <Ionicons name="chevron-back" size={24} color="black" />
+              </TouchableOpacity>
 
-          <View style={styles.topSection}>
-            <Text style={styles.title}>Forgot your password?</Text>
-            <Text style={styles.subtitle}>Enter your email to reset it.</Text>
+              <View style={styles.headerContainer}>
+                <Text style={styles.title}>Forgot your password?</Text>
+                <Text style={styles.subtitle}>Don't worry! Enter your email/phone to reset it.</Text>
+              </View>
+            </View>
 
-            <Image
-              source={{
-                uri: "https://cdn-icons-png.flaticon.com/512/7735/7735479.png",
-              }}
-              style={styles.image}
-              resizeMode="contain"
-            />
+            <View style={styles.topSection}>
+              <Image
+                source={require("../assets/auth_illustration.png")}
+                style={styles.image}
+                resizeMode="contain"
+              />
+            </View>
           </View>
 
           <View style={styles.bottomSection}>
-            <View style={styles.inputContainer}>
-              <TextInput
-                placeholder="Email address"
-                placeholderTextColor="#A1A1AA"
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-              />
-            </View>
+            <View style={{ maxWidth: 450, width: '100%', alignSelf: 'center' }}>
+              <View style={styles.inputContainer}>
+                <TextInput
+                  placeholder="Email address"
+                  placeholderTextColor="#A1A1AA"
+                  style={styles.input}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                />
+              </View>
 
-            <TouchableOpacity
-              style={[styles.sendButton, loading && { opacity: 0.7 }]}
-              onPress={handleSendOtp}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#2F364F" />
-              ) : (
-                <Text style={styles.sendText}>Send OTP</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.bottomLink}>
-              <Text style={styles.bottomText}>Don't have an account? </Text>
-              <TouchableOpacity onPress={() => navigation.navigate("Signup")}>
-                <Text style={styles.signupText}>Sign up</Text>
+              <TouchableOpacity
+                style={[styles.sendButton, loading && { opacity: 0.7 }]}
+                onPress={handleSendOtp}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#2F364F" />
+                ) : (
+                  <Text style={styles.sendText}>Send OTP</Text>
+                )}
               </TouchableOpacity>
+
+              <View style={styles.bottomLink}>
+                <Text style={styles.bottomText}>Don't have an account? </Text>
+                <TouchableOpacity onPress={() => navigation.navigate("Signup")}>
+                  <Text style={styles.signupText}>Sign up</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </ScrollView>
@@ -139,7 +146,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           }}
         />
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeScreen>
   );
 }
 
@@ -148,35 +155,45 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
+  headerSection: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 10,
+  },
   backBtn: {
-    position: "absolute",
-    top: 60,
-    left: 24,
-    zIndex: 1,
+    marginRight: 12,
+    paddingTop: 12,
+  },
+  headerContainer: {
+    flex: 1,
+    maxWidth: 378,
   },
   topSection: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
-    marginTop: 40,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "600",
     color: "#000",
     textAlign: "center",
   },
   subtitle: {
     color: "#666",
-    fontSize: 14,
+    fontSize: 12,
     textAlign: "center",
     marginTop: 4,
     marginBottom: 30,
   },
   image: {
-    width: 220,
-    height: 200,
+    width: 340,
+    height: 340,
+    marginTop: 20,
+    marginBottom: 10,
   },
   bottomSection: {
     backgroundColor: "#2F364F",

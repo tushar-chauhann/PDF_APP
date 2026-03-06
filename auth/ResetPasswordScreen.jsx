@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import { API_BASE_URL } from "@env";
 import CustomAlert from "../components/CustomAlert";
+import SafeScreen from "../components/SafeScreen";
 
 export default function ResetPasswordScreen({ navigation, route }) {
   const [newPassword, setNewPassword] = useState("");
@@ -23,12 +24,13 @@ export default function ResetPasswordScreen({ navigation, route }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
+  // 👇 email comes from previous screen (after OTP verification)
   const email = route.params?.email;
   const otp = route.params?.otp;
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
@@ -53,11 +55,13 @@ export default function ResetPasswordScreen({ navigation, route }) {
         newPassword,
       });
 
-      const backendMessage = res.data?.message || "Password reset successful";
+      const backendMessage =
+        res.data?.message || "Password reset successful";
 
       showCustomAlert("Success", backendMessage, () => {
         navigation.replace("Login");
       });
+
     } catch (error) {
       console.error("Reset Password Error:", error);
 
@@ -73,9 +77,10 @@ export default function ResetPasswordScreen({ navigation, route }) {
     }
   };
 
+
   return (
     <>
-      <SafeAreaView style={styles.safe}>
+      <SafeScreen>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -133,7 +138,7 @@ export default function ResetPasswordScreen({ navigation, route }) {
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </SafeScreen>
 
       <CustomAlert
         visible={alertVisible}
@@ -163,9 +168,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   backBtn: {
-    position: "absolute",
-    top: 60,
-    left: 24,
+    marginTop: 20,
+    marginLeft: 24,
+    alignSelf: 'flex-start',
     zIndex: 1,
   },
   topSection: {

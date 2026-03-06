@@ -1,3 +1,4 @@
+// components/ExportActionBar.jsx
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 
@@ -15,7 +16,7 @@ export default function ExportActionBar({
         className={`px-6 py-3 rounded-2xl ${
           isProcessing || isGenerating ? "bg-blue-300" : "bg-blue-500"
         }`}
-      > 
+      >
         <Text className="text-white font-semibold">
           {isProcessing ? "Processing..." : "Share"}
         </Text>

@@ -9,16 +9,13 @@ import {
   Keyboard,
   ToastAndroid,
   StatusBar,
+  useWindowDimensions,
 } from "react-native";
 import { AppContext } from "../context/AppContext";
 import Navbar from "../components/Navbar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system";
-import { useFocusEffect } from "@react-navigation/native";
-import { useCallback } from "react";
-import { uploadPdfFile } from "../utils/api";
 
+/* UI Components */
 import DocumentRow from "../components/Home/DocumentRow";
 import DocumentStatsCard from "../components/Home/DocumentStatsCard";
 import DocumentTableHeader from "../components/Home/DocumentTableHeader";
@@ -26,8 +23,8 @@ import EmptyListMessage from "../components/Home/EmptyListMessage";
 import FABGroup from "../components/Home/FABGroup";
 import MainFAB from "../components/Home/MainFAB";
 import MiniFAB from "../components/Home/MiniFAB";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 
+/* Hooks */
 import useDocuments from "../hooks/useDocuments";
 import useUploadDocument from "../hooks/useUploadDocument";
 import usePermissions from "../hooks/usePermissions";
@@ -36,6 +33,9 @@ export default function HomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { darkMode, theme } = useContext(AppContext);
 
+  /* ---------------------------------------------
+     CUSTOM HOOKS
+  --------------------------------------------- */
   const {
     loading,
     filteredDocs,
@@ -47,13 +47,14 @@ export default function HomeScreen({ navigation }) {
     fetchDocs,
   } = useDocuments();
 
-  const { pickPdf, uploadCameraPdf } = useUploadDocument(fetchDocs);
+  const { pickPdf, pickFromDrive, uploadCameraPdf } = useUploadDocument(fetchDocs);
   const { captureDocument } = usePermissions();
 
+  /* ---------------------------------------------
+     FAB ANIMATIONS
+  --------------------------------------------- */
   const animation = useRef(new Animated.Value(0)).current;
   const [fabOpen, setFabOpen] = React.useState(false);
-
-  const tabBarHeight = useBottomTabBarHeight();
 
   const toggleFab = () => {
     const toValue = fabOpen ? 0 : 1;
@@ -75,68 +76,42 @@ export default function HomeScreen({ navigation }) {
     outputRange: [0, 0.3, 1],
   });
 
-  // FAB animation distances (UI only)
   const button1Translate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -10],
+    outputRange: [0, -20],
   });
-
   const button2Translate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -60],
+    outputRange: [0, -70],
   });
-
   const button3Translate = animation.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -110],
+    outputRange: [0, -120],
   });
 
-  // Refresh documents when Home screen comes into focus
-  useEffect(() => {
-    const unsubscribe = navigation.addListener("focus", fetchDocs);
-    return unsubscribe;
-  }, [navigation]);
-
-  // Google Drive picker
-  const pickFromDrive = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: "application/pdf",
-        copyToCacheDirectory: true,
-      });
-
-      if (result.canceled) return;
-
-      const file = result.assets[0];
-      let safeUri = file.uri;
-
-      if (file.uri.startsWith("content://")) {
-        const newPath = FileSystem.cacheDirectory + `drive_${Date.now()}.pdf`;
-        await FileSystem.copyAsync({ from: file.uri, to: newPath });
-        safeUri = newPath;
-      }
-
-      await uploadPdfFile(safeUri, file.name);
-      ToastAndroid.show("Drive PDF Uploaded ☁️", ToastAndroid.SHORT);
-      fetchDocs();
-    } catch (err) {
-      console.log("Drive picker error:", err);
-      ToastAndroid.show("Drive Upload Failed ❌", ToastAndroid.SHORT);
-    }
-  };
+  /* ---------------------------------------------
+     RESPONSIVE GRID CALCULATION
+  --------------------------------------------- */
+  const { width } = useWindowDimensions();
+  const numColumns = width > 700 ? 4 : (width > 500 ? 3 : 2);
+  const cardGap = 12;
+  const paddingX = 16;
+  const cardWidth = (width - paddingX * 2 - (numColumns - 1) * cardGap) / numColumns;
 
   return (
     <View
       className="flex-1"
       style={{
         backgroundColor: theme.background,
-        paddingTop: insets.top,
-        paddingBottom: 0,
+        paddingBottom: insets.bottom,
       }}
     >
+      {/* Explicit background for status bar (vital for iOS/Tablets) */}
+      <View style={{ height: insets.top, backgroundColor: "#24293D" }} />
+
       <StatusBar
-        barStyle={darkMode ? "light-content" : "dark-content"}
-        backgroundColor={theme.background}
+        barStyle="light-content"
+        backgroundColor="#24293D"
       />
 
       <Navbar
@@ -145,100 +120,111 @@ export default function HomeScreen({ navigation }) {
         onSortResults={(sorted) => setFilteredDocs(sorted)}
       />
 
-      <TouchableWithoutFeedback
-        onPress={() => {
-          if (fabOpen) {
-            Animated.timing(animation, {
-              toValue: 0,
-              duration: 300,
-              useNativeDriver: true,
-            }).start();
-            setFabOpen(false);
-          }
-          Keyboard.dismiss();
-        }}
-      >
-        <View>
-          {/* Stats Cards */}
-          <View className="flex-row flex-wrap justify-between mt-6 mb-0 px-4 space-y-3">
-            {[
-              {
-                icon: "insert-drive-file",
-                title: "Draft Document",
-                count: draftCount,
-              },
-              { icon: "send", title: "Sent Document", count: sentCount },
-              {
-                icon: "inbox",
-                title: "Received Document",
-                count: receivedCount,
-              },
-              {
-                icon: "check-circle",
-                title: "Completed Document",
-                count: completedCount,
-              },
-            ].map((card, i) => (
-              <DocumentStatsCard
-                key={i}
-                icon={card.icon}
-                title={card.title}
-                count={card.count}
-                theme={theme}
-                onPress={() =>
-                  navigation.navigate("Documents", {
-                    autoFilter: card.title.includes("Draft")
-                      ? "Draft"
-                      : card.title.includes("Sent")
-                        ? "Sent"
-                        : card.title.includes("Received")
-                          ? "Received"
-                          : "Completed",
-                    autoTitle: card.title,
-                  })
+      {loading ? (
+        <ActivityIndicator className="mt-4" color={theme.text} />
+      ) : (
+        <FlatList
+          data={filteredDocs}
+          persistentScrollbar={true}
+          showsVerticalScrollIndicator={true}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: 150 }}
+          ListHeaderComponent={
+            <TouchableWithoutFeedback
+              onPress={() => {
+                if (fabOpen) {
+                  Animated.timing(animation, {
+                    toValue: 0,
+                    duration: 300,
+                    useNativeDriver: true,
+                  }).start();
+                  setFabOpen(false);
                 }
-              />
-            ))}
-          </View>
+                Keyboard.dismiss();
+              }}
+            >
+              <View>
+                {/* Stats Cards Grid */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    marginTop: 24,
+                    paddingHorizontal: paddingX,
+                    gap: cardGap
+                  }}
+                >
+                  {[
+                    { icon: "description", customIcon: require("../assets/draft_document_icon.png"), title: "Draft Document", count: draftCount, subtitle: "Waiting for signature" },
+                    { icon: "check-circle", customIcon: require("../assets/completed_document_icon.png"), title: "Completed Document", count: completedCount, subtitle: "Signature This Week" },
+                    { icon: "inbox", customIcon: require("../assets/received_document_icon.png"), title: "Received Document", count: receivedCount, subtitle: "Waiting for signature" },
+                    { icon: "send", customIcon: require("../assets/sent_document_icon.png"), title: "Sent Document", count: sentCount, subtitle: "Waiting for signature" },
+                  ].map((card, i) => (
+                    <DocumentStatsCard
+                      key={i}
+                      style={{ width: cardWidth }}
+                      icon={card.icon}
+                      customIcon={card.customIcon}
+                      title={card.title}
+                      count={card.count}
+                      subtitle={card.subtitle}
+                      theme={theme}
+                      onPress={() =>
+                        navigation.navigate("Documents", {
+                          autoFilter: card.title.includes("Draft")
+                            ? "Draft"
+                            : card.title.includes("Sent")
+                              ? "Sent"
+                              : card.title.includes("Received")
+                                ? "Received"
+                                : "Completed",
+                          autoTitle: card.title,
+                        })
+                      }
+                    />
+                  ))}
+                </View>
 
-          <Text
-            className="text-[16px] font-semibold mt-3 mb-2 px-4"
-            style={{ color: theme.text }}
-          >
-            Recent Document Activity
-          </Text>
+                <View
+                  className="border-b pb-2 mt-10 mb-4 px-4"
+                  style={{ borderColor: theme.border }}
+                >
+                  <Text
+                    className="text-[16px] font-semibold"
+                    style={{ color: theme.text }}
+                  >
+                    Recent Document Activity
+                  </Text>
+                </View>
 
-          <DocumentTableHeader theme={theme} />
-        </View>
-      </TouchableWithoutFeedback>
+                <DocumentTableHeader theme={theme} />
+              </View>
+            </TouchableWithoutFeedback>
+          }
+          renderItem={({ item }) => <DocumentRow item={item} theme={theme} />}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={<EmptyListMessage theme={theme} />}
+        />
+      )}
 
-      {/* Document List */}
-      <View
-        className="flex-1 rounded-2xl border mx-4 mb-4"
-        style={{ backgroundColor: theme.card, borderColor: theme.border }}
-      >
-        {loading ? (
-          <ActivityIndicator className="mt-4" color={theme.text} />
-        ) : (
-          <FlatList
-            data={filteredDocs}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 100 }}
-            renderItem={({ item }) => (
-              <DocumentRow
-                item={item}
-                theme={theme}
-                darkMode={darkMode}
-                navigation={navigation}
-              />
-            )}
-            keyExtractor={(item) => item.id}
-            ListEmptyComponent={<EmptyListMessage theme={theme} />}
+      {/* Overlay to close FAB on outside tap */}
+      {fabOpen && (
+        <TouchableWithoutFeedback onPress={toggleFab}>
+          <View
+            style={{
+              position: "absolute",
+              top: 0,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              zIndex: 1,
+            }}
           />
-        )}
-      </View>
+        </TouchableWithoutFeedback>
+      )}
 
-      <FABGroup bottom={tabBarHeight}>
+      {/* Floating Buttons */}
+      <FABGroup>
         <MiniFAB
           animationStyle={{
             opacity,
@@ -271,6 +257,6 @@ export default function HomeScreen({ navigation }) {
 
         <MainFAB rotation={rotation} onPress={toggleFab} />
       </FABGroup>
-    </View>
+    </View >
   );
 }

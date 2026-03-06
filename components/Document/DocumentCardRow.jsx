@@ -12,11 +12,6 @@ export default function DocumentCardRow({
   closeMenu,
   iconRefs,
 }) {
-  const truncate42 = (text = "") => {
-    if (text.length <= 42) return text;
-    return text.slice(0, 42) + "...";
-  };
-
   return (
     <View
       className="mb-3 rounded-full"
@@ -31,18 +26,12 @@ export default function DocumentCardRow({
         <TouchableOpacity
           className="flex-row items-center flex-1"
           onPress={() => {
-            if (item.status?.toLowerCase() === "received") {
-              navigation.navigate("PDFViewer", {
-                doc: {
-                  ...item,
-                  filePath: item.filePath || item.url || item.signedUrl,
-                },
-              });
-            } else {
-              navigation.navigate("DocumentDetail", {
-                doc: item,
-              });
-            }
+            navigation.navigate("PDFViewer", {
+              doc: {
+                ...item,
+                filePath: item.filePath || item.url || item.signedUrl,
+              },
+            });
           }}
         >
           <View
@@ -56,35 +45,27 @@ export default function DocumentCardRow({
             />
           </View>
 
-          <Text className="text-base font-medium" style={{ color: theme.text }}>
-            {truncate42(item.fileName)}
+          <Text
+            className="text-base font-medium"
+            style={{ color: theme.text }}
+          >
+            {item.fileName?.length > 20
+              ? item.fileName.slice(0, 20) + "..."
+              : item.fileName}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           ref={(r) => (iconRefs.current[item.id] = r)}
-          onPress={() => {
-            const ref = iconRefs.current[item.id];
-            if (!ref) return;
-
-            if (menuData?.id === item.id) {
-              closeMenu();
-              return;
-            }
-
-            ref.measureInWindow((x, y, width, height) => {
-              openMenuAtPosition(item.id, item, {
-                x,
-                y,
-                width,
-                height,
-              });
-            });
-          }}
+          onPress={() =>
+            menuData?.id === item.id
+              ? closeMenu()
+              : openMenuAtPosition(item.id, item)
+          }
         >
           <MaterialIcons name="more-horiz" size={22} color={theme.text} />
         </TouchableOpacity>
       </View>
-    </View>
+    </View >
   );
 }

@@ -1,8 +1,7 @@
-import React from "react";
-import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
-export default function FABGroup({ children, bottom = 0 }) {
+export default function FABGroup({ children }) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -10,13 +9,15 @@ export default function FABGroup({ children, bottom = 0 }) {
       pointerEvents="box-none"
       style={{
         position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: bottom + insets.bottom - 15,
-        zIndex: 9999, 
-        elevation: 9999, 
+        bottom: insets.bottom + 85, // Adjusted for TabBar height
+        right: 24,
+        alignItems: "center",
+        zIndex: 9999,
+        elevation: 9999,
+        height: 300, // Ensure touch area covers expanded buttons
+        justifyContent: "flex-end", // Anchor buttons to bottom
       }}
-    > 
+    >
       {children}
     </View>
   );

@@ -14,12 +14,13 @@ export default function PolicyScreen({ navigation }) {
 
   return (
     <View className="flex-1" style={{ backgroundColor: bgColor }}>
+      {/* Header */}
       <View
         className="w-full flex-row items-center px-4 py-3 mt-11 border-b"
         style={{
           backgroundColor: cardColor,
           borderColor: borderColor,
-        }}  
+        }}
       >
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -39,7 +40,7 @@ export default function PolicyScreen({ navigation }) {
         </Text>
       </View>
 
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 16 }}>
+      <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
         <View
           className="rounded-2xl p-6 mb-4"
           style={{ backgroundColor: cardColor }}

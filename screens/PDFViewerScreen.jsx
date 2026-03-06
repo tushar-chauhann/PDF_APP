@@ -1,17 +1,20 @@
-import { useState, useEffect, useMemo, useContext } from "react";
+import { useState, useEffect, useMemo, useContext, useRef } from "react";
 import {
   View,
   Text,
+  TouchableOpacity,
   ToastAndroid,
+  ActivityIndicator,
+  Modal,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
-// import axios from "axios";
-// import { API_BASE_URL } from "@env";
+import axios from "axios";
+import { API_BASE_URL } from "@env";
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import Pdf from "react-native-pdf";
 import { AppContext } from "../context/AppContext";
-// import { getToken } from "../utils/api"; 
+import { getToken, markDocumentOpened } from "../utils/api"; //   added
 import { completeDocument } from "../utils/api";
 
 // NEW extracted components
@@ -26,11 +29,24 @@ import CustomAlert from "../components/CustomAlert";
 
 export default function PDFViewerScreen({ navigation, route }) {
   const { doc } = route.params;
-  const { starred, setStarred, theme } = useContext(AppContext);
+  const { starred, setStarred } = useContext(AppContext);
   const isStarred = !!(doc?.id && starred?.[doc.id]);
 
+  // Prioritize signedUrl ONLY if document is completed
+  console.log("📄 [PDFViewer] Opening doc:", {
+    id: doc?.id,
+    name: doc?.fileName,
+    status: doc?.status,
+    signedUrl: doc?.signedUrl,
+    originalUrl: doc?.filePath
+  });
+
   const pdfUrl =
-    doc?.signedUrl || doc?.filePath || doc?.url || doc?.uri || null;
+    (doc?.status === "completed" && doc?.signedUrl && doc.signedUrl !== "null" && doc.signedUrl.startsWith("http"))
+      ? doc.signedUrl
+      : (doc?.filePath || doc?.url || doc?.uri || null);
+
+  console.log("🔗 [PDFViewer] Selected URL to display:", pdfUrl);
 
   const [localPdf, setLocalPdf] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,9 +61,9 @@ export default function PDFViewerScreen({ navigation, route }) {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
-  const showCustomAlert = (title, message, onConfirm = () => {}) => {
+  const showCustomAlert = (title, message, onConfirm = () => { }) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertConfirm(() => onConfirm);
@@ -64,10 +80,17 @@ export default function PDFViewerScreen({ navigation, route }) {
         setCurrentPage(1);
         setTotalPages(1);
 
-        const fileName = doc.fileName || `doc_${Date.now()}.pdf`;
-        const fileUri = FileSystem.documentDirectory + fileName;
+        // Create a unique local name dependent on the specific URL version
+        // This ensures "Original" and "Signed" versions have different local paths
+        // preventing the PDF Viewer from showing the cached old version.
+        const urlHash = pdfUrl.split('/').pop().split('?')[0].substring(0, 10); // Simple unique part
+        const safeName = (doc.fileName || "document.pdf").replace(".pdf", "");
+        const uniqueLocalName = `${safeName}_${urlHash}.pdf`;
+
+        const fileUri = FileSystem.documentDirectory + uniqueLocalName;
 
         const { uri } = await FileSystem.downloadAsync(pdfUrl, fileUri);
+        console.log("📥 [PDFViewer] Downloaded to:", uri);
         setLocalPdf(uri);
         setPdfError(false);
       } catch (error) {
@@ -81,7 +104,7 @@ export default function PDFViewerScreen({ navigation, route }) {
     downloadPdf();
   }, [pdfUrl]);
 
-  // ✅ Secure save with token header
+  //   Secure save with token header
   const savePdfWithSignatures = async (signatures) => {
     setIsSaving(true);
 
@@ -96,7 +119,7 @@ export default function PDFViewerScreen({ navigation, route }) {
         await downloadFinalPdf(response.signedUrl);
       }
 
-      // ✅ Force refresh by going back to Home (summary will re-fetch)
+      //   Force refresh by going back to Home (summary will re-fetch)
       navigation.reset({
         index: 0,
         routes: [{ name: "Tabs", params: { screen: "Home" } }],
@@ -133,6 +156,24 @@ export default function PDFViewerScreen({ navigation, route }) {
     }
   };
 
+  //    Track document opens for recipients
+  useEffect(() => {
+    const trackDocumentOpen = async () => {
+      // Only track for received/pending documents
+      if (doc && (doc.status === "pending" || doc.status === "received") && doc.id) {
+        try {
+          await markDocumentOpened(doc.id);
+          console.log("📊 Document open tracked");
+        } catch (error) {
+          console.error("Failed to track document open:", error);
+          // Don't show error to user - tracking is optional
+        }
+      }
+    };
+
+    trackDocumentOpen();
+  }, [doc?.id, doc?.status]);
+
   const toggleStar = () => {
     if (!doc?.id) {
       ToastAndroid.show("Missing document id", ToastAndroid.SHORT);
@@ -167,39 +208,45 @@ export default function PDFViewerScreen({ navigation, route }) {
     [currentPage, totalPages]
   );
 
-  // const handleCompleteDocument = async (signatureData) => {
-  //   try {
-  //     const user = await getUserData();
-  //     const token = user?.token;
+  const handleCompleteDocument = async (signatureData) => {
+    try {
+      const user = await getUserData();
+      const token = user?.token;
 
-  //     await axios.post(
-  //       `${API_BASE_URL}/api/documents/save-signed`,
-  //       {
-  //         docId: doc.id,
-  //         signatures: signatureData,
-  //       },
-  //       {
-  //         headers: {
-  //           "Content-Type": "application/json",
-  //           Authorization: `Bearer ${token}`,
-  //         },
-  //       }
-  //     );
+      await axios.post(
+        `${API_BASE_URL}/api/documents/save-signed`,
+        {
+          docId: doc.id,
+          signatures: signatureData,
+        },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
-  //     showCustomAlert("Success", "Document signed & completed", () => {
-  //       navigation.goBack();
-  //     });
-  //   } catch (err) {
-  //     showCustomAlert("Error", "Error completing document");
-  //     console.log("Complete document error:", err);
-  //   }
-  // };
+      showCustomAlert("Success", "Document signed & completed", () => {
+        navigation.goBack();
+      });
+    } catch (err) {
+      showCustomAlert("Error", "Error completing document");
+      console.log("Complete document error:", err);
+    }
+  };
+
+  // Get theme from Context
+  const { theme, darkMode } = useContext(AppContext);
 
   if (!pdfUrl) {
     return (
-      <View className="flex-1 justify-center items-center">
-        <MaterialIcons name="error-outline" size={64} color="#ccc" />
-        <Text className="mt-4 text-gray-600 text-lg">
+      <View
+        className="flex-1 justify-center items-center"
+        style={{ backgroundColor: theme.background }}
+      >
+        <MaterialIcons name="error-outline" size={64} color={theme.subtext} />
+        <Text className="mt-4 text-lg" style={{ color: theme.text }}>
           No PDF available to preview
         </Text>
       </View>
@@ -207,26 +254,35 @@ export default function PDFViewerScreen({ navigation, route }) {
   }
 
   return (
-    <View className="flex-1" style={{ backgroundColor: theme.background }}>
+    <View
+      className="flex-1"
+      style={{ backgroundColor: theme.background }}
+    >
+      {/* Header (extracted) */}
       <PDFViewerHeader
         navigation={navigation}
         doc={doc}
         safeCurrentPage={safeCurrentPage}
         totalPages={totalPages}
         localPdf={localPdf}
+        theme={theme} // Pass theme down if component accepts it
       />
 
-      {isLoading && <LoadingOverlay />}
+      {/* Loading overlay (extracted) */}
+      {isLoading && <LoadingOverlay theme={theme} />}
 
+      {/* PDF Viewer area */}
       <View className="flex-1 mt-3 px-4">
         <View
-          className="flex-1 rounded-2xl overflow-hidden relative"
-          style={{ backgroundColor: theme.card }}
+          className="flex-1 rounded-2xl shadow-lg overflow-hidden relative"
+          style={{ backgroundColor: darkMode ? theme.card : "#FFFFFF" }}
         >
           <View className="flex-1">
             {!pdfError && localPdf ? (
               <Pdf
+                key={pdfUrl} // 🔧 FIXED: Use remote URL as key to force remount when version changes (Draft -> Signed)
                 source={{ uri: localPdf }}
+                trustAllCerts={false}
                 horizontal
                 enablePaging
                 onLoadStart={() => setIsLoading(true)}
@@ -253,31 +309,38 @@ export default function PDFViewerScreen({ navigation, route }) {
               />
             ) : (
               !isLoading && (
+                // Error UI (extracted)
                 <PDFErrorRetry
                   onRetry={() => {
                     setPdfError(false);
                     setIsLoading(true);
                   }}
+                  theme={theme}
                 />
               )
             )}
           </View>
 
-          <StarToggleButton isStarred={isStarred} toggleStar={toggleStar} />
+          {/* Star overlay (extracted) */}
+          <StarToggleButton isStarred={isStarred} toggleStar={toggleStar} theme={theme} />
         </View>
       </View>
 
+      {/* Page Indicator (extracted) */}
       <PDFPageDots
         dots={dots}
         safeCurrentPage={safeCurrentPage}
         totalPages={totalPages}
+        theme={theme}
       />
 
+      {/* Save Confirmation Modal (extracted) */}
       <SavePDFConfirmationModal
         visible={showSaveModal}
         setVisible={setShowSaveModal}
         isSaving={isSaving}
         savePdfWithSignatures={savePdfWithSignatures}
+        theme={theme}
       />
 
       <CustomAlert
@@ -289,11 +352,7 @@ export default function PDFViewerScreen({ navigation, route }) {
           setAlertVisible(false);
           alertConfirm();
         }}
-        theme={{
-          card: "#fff",
-          text: "#000",
-          subtext: "#777",
-        }}
+        theme={theme}
       />
     </View>
   );

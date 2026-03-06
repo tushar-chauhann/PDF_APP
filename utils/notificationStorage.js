@@ -2,6 +2,7 @@ import * as FileSystem from "expo-file-system";
 
 const FILE_PATH = FileSystem.documentDirectory + "notifications.json";
 
+// Read notifications
 export const getNotifications = async () => {
   try {
     const info = await FileSystem.getInfoAsync(FILE_PATH);
@@ -14,6 +15,7 @@ export const getNotifications = async () => {
   }
 };
 
+// Save list back to file
 const saveNotifications = async (list) => {
   try {
     await FileSystem.writeAsStringAsync(FILE_PATH, JSON.stringify(list));
@@ -22,6 +24,7 @@ const saveNotifications = async (list) => {
   }
 };
 
+// Add new notification
 export const addNotification = async (notif) => {
   try {
     const existing = await getNotifications();
@@ -45,6 +48,7 @@ export const addNotification = async (notif) => {
   }
 };
 
+// Mark as read
 export const markAsRead = async (id) => {
   const list = await getNotifications();
   const updated = list.map((n) =>

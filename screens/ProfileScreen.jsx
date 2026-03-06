@@ -40,7 +40,7 @@ const ProfileScreen = ({ navigation }) => {
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
-  const [alertConfirm, setAlertConfirm] = useState(() => {});
+  const [alertConfirm, setAlertConfirm] = useState(() => { });
 
   const showAlert = (title, message, onConfirm = null) => {
     setAlertTitle(title);
@@ -73,6 +73,7 @@ const ProfileScreen = ({ navigation }) => {
       setPhoto(`${API_BASE_URL.replace(/\/$/, "")}${profile.photo}`);
     }
   }, [profile]);
+
 
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -112,19 +113,24 @@ const ProfileScreen = ({ navigation }) => {
     <View
       style={{
         flex: 1,
-        backgroundColor: darkMode ? theme.background : "#F2F2F7",
-        paddingTop: insets.top,
+        backgroundColor: darkMode ? theme.background : "#FFFFFF",
         paddingBottom: insets.bottom,
       }}
     >
+      {/* Explicit background for status bar (vital for iOS/Tablets) */}
+      <View style={{ height: insets.top, backgroundColor: "#24293D" }} />
+
       <StatusBar
-        barStyle={darkMode ? "light-content" : "dark-content"}
-        backgroundColor={theme.background}
+        barStyle="light-content"
+        backgroundColor="#24293D"
       />
 
       <Navbar title="Profile" hideSearchAndFilter={true} />
 
-      <ScrollView style={{ paddingHorizontal: 20, paddingTop: 20 }}>
+      <ScrollView
+        style={{ paddingHorizontal: 20, paddingTop: 20 }}
+        contentContainerStyle={{ paddingBottom: 100 }}
+      >
         <View style={{ alignItems: "center", marginTop: 20 }}>
           <View style={{ position: "relative" }}>
             <TouchableOpacity onPress={pickPhoto}>
@@ -211,7 +217,7 @@ const ProfileScreen = ({ navigation }) => {
         <TouchableOpacity
           onPress={saveHandler}
           style={{
-            backgroundColor: theme.primary,
+            backgroundColor: "#2F364F",
             padding: 16,
             borderRadius: 12,
             marginTop: 40,
